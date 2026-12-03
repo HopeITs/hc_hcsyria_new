@@ -7,12 +7,15 @@
     each centre is ['id', 'name', 'startDate', 'active', 'address', 'location',
     'telephone', 'email', 'facebook', 'instagram', 'hours' and 'hoursRecord' (HTML: the hours once a centre is chosen, and as the record has them), 'hoursText',
     'latitude', 'longitude', 'place']. $initial is the id of the centre shown
-    first, $tiles the map tile address.
+    first, $tiles the map tile address. With no centre at all the section is
+    left out rather than taking the whole page down with it.
 --}}
 @php
     $all = collect($groups)->flatMap(fn ($group) => $group['centres'])->values();
     $first = $all->firstWhere('id', $initial) ?? $all->first();
 @endphp
+
+@if ($first)
 
 <div id="spread-section" class="spread" x-data="centreSpread(@js(['centres' => $all->all(), 'selected' => $first['id'], 'tiles' => $tiles]))">
     <div class="px-3">
@@ -75,3 +78,4 @@
         </x-ui.reveal>
     </div>
 </div>
+@endif

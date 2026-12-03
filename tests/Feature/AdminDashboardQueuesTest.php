@@ -2,11 +2,12 @@
 
 use App\Queries\AdminInitiativeIndexQuery;
 use App\Queries\AdminNewsIndexQuery;
+use App\Queries\AdminRootsQuery;
 use App\Queries\AdminSuccessIndexQuery;
 use Livewire\Livewire;
 
 /*
- * The dashboard's queues for initiatives, successes and newsletter items, beside the micro
+ * The dashboard's queues for initiatives, successes, newsletter items and Roots of Hope, beside the micro
  * projects' queue: what waits for this person in each section, by their role, with links to
  * the items. Like every feature test these run against hcsyria_db inside a rolled-back
  * transaction.
@@ -26,12 +27,13 @@ it('shows each section\'s pending items to whoever publishes, with the same coun
 
     [$page, $queues] = dashboardQueues('Publisher');
 
-    expect($queues->keys()->all())->toBe(['admin.initiatives', 'admin.successes', 'admin.news'])
+    expect($queues->keys()->all())->toBe(['admin.initiatives', 'admin.successes', 'admin.news', 'admin.roots'])
         ->and($queues['admin.initiatives'])->tab->toBe('pending')->count->toBe(AdminInitiativeIndexQuery::make()->counts()['pending'])
         ->and($queues['admin.successes']['count'])->toBe(AdminSuccessIndexQuery::make()->counts()['pending'])
         ->and($queues['admin.news']['count'])->toBe(AdminNewsIndexQuery::make()->counts()['pending'])
-        ->and($queues['admin.news']['count'])->toBeGreaterThan(0);
-    $page->assertSee('Initiatives')->assertSee('Successes')->assertSee('Newsletter items')->assertSee('Waiting to be published');
+        ->and($queues['admin.news']['count'])->toBeGreaterThan(0)
+        ->and($queues['admin.roots'])->tab->toBe('pending')->count->toBe(AdminRootsQuery::make()->counts()['pending']);
+    $page->assertSee('Initiatives')->assertSee('Successes')->assertSee('Newsletter items')->assertSee('Roots of Hope')->assertSee('Waiting to be published');
 });
 
 it('shows the items waiting for the English check to whoever checks it', function () {

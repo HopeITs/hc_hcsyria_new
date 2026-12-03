@@ -23,7 +23,8 @@ class ScanPageText extends Command
 
     public function handle(Kernel $kernel): int
     {
-        $path = '/'.trim((string) $this->argument('path'), '/');
+        $argument = $this->argument('path');
+        $path = '/'.trim(is_string($argument) ? $argument : '', '/');
 
         if (! collect((array) config('site_content.pages'))->contains(fn (array $page): bool => $page['url'] === $path)) {
             $this->error('Not a page of the site content list.');
