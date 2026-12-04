@@ -387,6 +387,21 @@ it('swaps a logo for every page at once, even when the original is a vector', fu
     }
 });
 
+it('does not offer a picture whose address a script sets, as the header logo, since the script would put it back', function () {
+    $logo = '/images/logos/hcreverse.svg';
+    $html = '<header><img class="site-nav__logo" src="'.$logo.'" :src="overlay ? \''.$logo.'\' : \'/images/logos/hc.svg\'"></header>'
+        .'<main><img src="/images/leap/a.jpg" x-bind:src="pick"><img src="/images/leap/b.jpg"></main>';
+
+    $marked = PageText::decorate($html, [], '/leap', []);
+    expect($marked)->not->toContain(PageText::imageKey('*', $logo))
+        ->and(substr_count($marked, 'data-sc-i='))->toBe(1)
+        ->and($marked)->toContain('data-sc-s="/images/leap/b.jpg"');
+
+    expect(PageText::rewrite($html, [PageText::imageKey('*', $logo) => '/images/site/new.png'], '/leap'))->toBe($html);
+
+    $this->actingAs(staff('Admin'))->get('/home?sc-edit=1')->assertOk()->assertDontSee('data-sc-i="'.PageText::imageKey('*', $logo).'"', false);
+});
+
 it('takes a logo from the public page and puts the original back', function () {
     $logo = '/images/logos/partner-y.svg';
     $key = PageText::imageKey('*', $logo);

@@ -226,7 +226,10 @@ final class PageText
             } elseif (preg_match('~^<([a-zA-Z][a-zA-Z0-9:_-]*)~', $token, $tag) === 1) {
                 $name = strtolower($tag[1]);
 
-                if ($picture !== null && in_array($name, ['img', 'source'], true) && preg_match('~\ssrc\s*=\s*(?:"([^"]*)"|\'([^\']*)\')~i', $token, $src) === 1) {
+                // A picture whose address a script sets (Alpine's :src, as the header logo, which turns white over a
+                // photo) is left alone: the script would put its own picture straight back, so a swap would never show.
+                if ($picture !== null && in_array($name, ['img', 'source'], true) && preg_match('~\s(?:x-bind)?:src\s*=~i', $token) !== 1
+                    && preg_match('~\ssrc\s*=\s*(?:"([^"]*)"|\'([^\']*)\')~i', $token, $src) === 1) {
                     $token = $picture(html_entity_decode($src[1] !== '' ? $src[1] : ($src[2] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'), $wide > 0, $token) ?? $token;
                 }
 
