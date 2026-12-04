@@ -161,7 +161,7 @@ new #[Layout('layouts::admin', ['title' => 'Dashboard'])] class extends Componen
     $detail = match (true) {
         ! $waiting => 'Your queue is clear. Here is how the work stands.',
         $queue['tab'] === 'all' => 'Newest first, across the cities you can see.',
-        $queue['tab'] === 'pending' && $attention['oldest_days'] !== null => 'Waiting to be published · the oldest has waited '.\Illuminate\Support\Str::plural('day', $attention['oldest_days']),
+        $queue['tab'] === 'pending' && $attention['oldest_days'] !== null => 'Waiting to be published · the oldest has waited '.number_format($attention['oldest_days']).' '.\Illuminate\Support\Str::plural('day', $attention['oldest_days']),
         default => $queue['title'],
     };
     $urgent = $waiting && $queue['tab'] !== 'all';

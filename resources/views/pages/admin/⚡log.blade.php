@@ -82,7 +82,8 @@ new #[Layout('layouts::admin', ['title' => 'Activity log'])] class extends Compo
                                         </div>
                                     @endif
                                 </td>
-                                <td class="hide-s tnum">{{ $row->project_id > 0 ? '#'.$row->project_id : '—' }}</td>
+                                {{-- A Site content row has no item: its number only tells the slots apart. --}}
+                                <td class="hide-s tnum">{{ $row->project_id > 0 && (int) $row->category !== \App\Actions\Admin\WriteActivityLog::SITE ? '#'.$row->project_id : '—' }}</td>
                                 <td>{{ $row->username ?? 'Unknown' }}</td>
                                 <td class="tnum">{{ Carbon::parse($row->created_at)->format('j M Y, H:i') }}</td>
                             </tr>

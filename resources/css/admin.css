@@ -284,8 +284,8 @@ a.tile:hover,button.tile:hover{transform:translateY(-2px);box-shadow:var(--card-
   .user div,.preview span,.loc{display:none}
 }
 @media (max-width:760px){
-  .tiles{grid-template-columns:1fr 1fr}.fs{grid-template-columns:1fr;gap:12px}.fs-f{grid-template-columns:1fr}
-  .facts{grid-template-columns:1fr 1fr}.fact:nth-child(3){border-top:1px solid var(--line)}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.fs{grid-template-columns:1fr;gap:12px}.fs-f{grid-template-columns:1fr}
+  .facts{grid-template-columns:repeat(2,minmax(0,1fr))}.fact:nth-child(3){border-top:1px solid var(--line)}
   .cities{grid-template-columns:1fr}.city{border-inline-start:0;border-top:1px solid var(--line)}
   .tbl thead{display:none}.tbl,.tbl tbody,.tbl tr,.tbl td{display:block}
   .tbl tr{display:grid;grid-template-columns:24px 1fr;padding:10px 12px;border-top:1px solid var(--line);gap:4px 10px}.tbl td{border:0;padding:0}

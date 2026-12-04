@@ -116,7 +116,8 @@ class NewsForm extends Form
         $empty = fn (?string $value): ?string => $value === null || trim($value) === '' ? null : trim($value);
 
         if ($data['tags'] === [] && $this->newTagNames() === []) {
-            throw ValidationException::withMessages(['tags' => 'Choose at least one tag, or type a new one.']);
+            // Keyed as the field is named on the page, so the message shows under the tags.
+            throw ValidationException::withMessages(['form.tags' => 'Choose at least one tag, or type a new one.']);
         }
 
         return [

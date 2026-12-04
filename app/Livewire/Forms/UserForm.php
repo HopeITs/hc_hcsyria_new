@@ -70,7 +70,8 @@ class UserForm extends Form
         $data = $this->validate();
 
         if ($data['roles'] === []) {
-            throw ValidationException::withMessages(['roles' => 'Choose at least one role.']);
+            // Keyed as the field is named on the page, so the message shows under the roles.
+            throw ValidationException::withMessages(['form.roles' => 'Choose at least one role.']);
         }
 
         return [

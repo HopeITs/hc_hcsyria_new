@@ -122,7 +122,7 @@ new class extends Component
     @endif
 
     @if ($photos->isEmpty())
-        <x-admin.empty-state icon="img" title="No photos yet">{{ $noun === 'project' ? 'A project needs at least one before it can go online.' : 'Add the photos shown on the initiative\'s page.' }}</x-admin.empty-state>
+        <x-admin.empty-state icon="img" title="No photos yet">{{ $noun === 'project' ? 'A project needs at least one before it can go online.' : 'Add the photos shown on its public page.' }}</x-admin.empty-state>
     @else
         <div class="gal">
             @foreach ($photos as $photo)
