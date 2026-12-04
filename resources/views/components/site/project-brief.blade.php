@@ -15,7 +15,11 @@
 
     :mirror puts the photos or video on the left and the text on the right, as
     Family to Family's page does; on phones the photos come first either way.
+
+    A programme with no row in hope_projects draws no brief, rather than taking
+    the whole page down with it.
 --}}
+@if ($project)
 @php
     $photos = $project->hopeProjectMedia->where('mediaType', 'image')->values();
     $video = $project->hopeProjectMedia->firstWhere('mediaType', 'video')?->mediaURL;
@@ -73,3 +77,4 @@
         </div>
     </x-ui.reveal>
 </section>
+@endif
