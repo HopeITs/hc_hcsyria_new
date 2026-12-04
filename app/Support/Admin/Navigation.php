@@ -15,6 +15,8 @@ use App\Queries\AdminNewsIndexQuery;
 use App\Queries\AdminProjectIndexQuery;
 use App\Queries\AdminRootsQuery;
 use App\Queries\AdminSuccessIndexQuery;
+use App\Support\Site\SiteContent;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /*
@@ -44,7 +46,7 @@ final class Navigation
                     ['label' => 'Successes', 'icon' => 'trophy', 'route' => 'admin.successes.index', 'active' => 'admin.successes.*', 'badge' => self::pending($user, fn (): int => AdminSuccessIndexQuery::make()->counts()['pending']), 'can' => Gate::forUser($user)->allows('viewAny', Success::class)],
                     ['label' => 'Newsletter', 'icon' => 'news', 'route' => 'admin.news.index', 'active' => 'admin.news.*', 'badge' => self::pending($user, fn (): int => AdminNewsIndexQuery::make()->counts()['pending']), 'can' => Gate::forUser($user)->allows('viewAny', News::class)],
                     ['label' => 'Roots of Hope', 'icon' => 'book', 'route' => 'admin.roots.index', 'active' => 'admin.roots.*', 'badge' => self::pending($user, fn (): int => AdminRootsQuery::make()->counts()['pending']), 'can' => Gate::forUser($user)->allows('viewAny', RootsOfHope::class)],
-                    ['label' => 'Site content', 'icon' => 'img', 'route' => 'admin.site', 'active' => 'admin.site', 'badge' => null, 'can' => Gate::forUser($user)->allows('admin.'.AdminCapability::ManageSite->value)],
+                    ['label' => 'Site content', 'icon' => 'img', 'route' => 'admin.site', 'active' => 'admin.site', 'badge' => self::wordsWaiting($user), 'can' => Gate::forUser($user)->allows('admin.'.AdminCapability::ManageSite->value)],
                 ],
             ],
             [
@@ -76,6 +78,16 @@ final class Navigation
         }
 
         return $count(AdminAccessQuery::placeIds($user));
+    }
+
+    /** Words of the public pages waiting for the English check, for those who approve them; nobody else sees the number. */
+    private static function wordsWaiting(User $user): ?int
+    {
+        if (! AdminAccessQuery::can($user, AdminCapability::EditSiteWords) || ! SiteContent::proposalsReady()) {
+            return null;
+        }
+
+        return DB::table('site_content_proposals')->count();
     }
 
     /** The pages for the Ctrl K window. @return list<array{label: string, hint: string, url: string}> */

@@ -94,7 +94,7 @@ new #[Layout('layouts::app', [
                 <x-ui.reveal :ms="800" class="-mx-3 flex flex-wrap items-center justify-center">
                     <div class="flex w-full items-center justify-center px-3 sm:w-1/2">
                         <div class="about-card__logo">
-                            <img class="h-3/4 w-3/4" src="/images/logos/hc.svg" alt="Christian Hope Center">
+                            <img class="h-3/4 w-3/4" src="{{ \App\Support\Site\SiteContent::image('header.logo') }}" alt="Christian Hope Center">
                         </div>
                     </div>
                     <x-ui.reveal :ms="2000" class="about-card__text w-full px-3 sm:w-1/2">

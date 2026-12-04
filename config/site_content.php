@@ -10,6 +10,9 @@
  *   box      images: the largest size kept, [width, height]; larger uploads are scaled down
  *   alpha    images: keep see-through parts (a PNG cut-out); otherwise stored as a JPEG
  *   where    one line telling staff where on the page it appears
+ *   logo     a logo: only the Publisher may change it (AdminCapability::EditSiteLogos)
+ *
+ * A page with 'words' => false has no words of its own to list (its url is another page's).
  *
  * To make something else editable: add a slot here, then ask for it where the page
  * draws it, SiteContent::image('page.slot'), ::text() or ::video(). Nothing else.
@@ -135,6 +138,19 @@ return [
             'blurb' => 'The page members see before they sign in.',
             'slots' => [
                 'locked_background' => ['type' => 'image', 'label' => 'Sign-in background', 'default' => '/images/micro/locked-projects-bg.png', 'box' => [2400, 1400], 'alpha' => true, 'where' => 'Behind the "members only" message.'],
+            ],
+        ],
+        // The organisation's logo at the top of every page. It has two versions: the header switches between them as
+        // the page scrolls, so each is its own slot (a swap of the picture alone would be switched straight back).
+        'header' => [
+            'label' => 'Header logo',
+            'url' => '/home',
+            'icon' => 'img',
+            'blurb' => 'The logo at the top of every page: white over the home page\'s cover photo, in colour everywhere else.',
+            'words' => false,
+            'slots' => [
+                'logo_light' => ['type' => 'image', 'label' => 'Logo, white', 'default' => '/images/logos/hcreverse.svg', 'box' => [1200, 600], 'alpha' => true, 'logo' => true, 'where' => 'At the top of the home page, over the cover photo.'],
+                'logo' => ['type' => 'image', 'label' => 'Logo, colour', 'default' => '/images/logos/hc.svg', 'box' => [1200, 600], 'alpha' => true, 'logo' => true, 'where' => 'At the top of every other page, and of the home page once it scrolls. Also on Who we are and the sign-in page.'],
             ],
         ],
     ],

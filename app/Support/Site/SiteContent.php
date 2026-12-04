@@ -151,15 +151,42 @@ final class SiteContent
     }
 
     /**
-     * True while an account that may change pictures is editing this very request's page (?sc-edit=1): the
-     * logo strips then mark their logos so the editor can drag them into a new order.
+     * True while an account that may change logos is editing this very request's page (?sc-edit=1): the
+     * logo strips then mark their logos so the editor can drag them into a new order, and the header marks
+     * which of its two logos is showing.
      */
     public static function arranging(): bool
     {
         $request = request();
         $user = auth()->user();
 
-        return $request->boolean('sc-edit') && $user !== null && AdminAccessQuery::can($user, AdminCapability::EditSitePictures) && self::editablePage('/'.trim($request->path(), '/'));
+        return $request->boolean('sc-edit') && $user !== null && AdminAccessQuery::can($user, AdminCapability::EditSiteLogos) && self::editablePage('/'.trim($request->path(), '/'));
+    }
+
+    /** True for a slot that draws a logo (config 'logo'), which only the Publisher may change. */
+    public static function isLogoSlot(string $key): bool
+    {
+        return (bool) (self::slot($key)['logo'] ?? false);
+    }
+
+    /** False until the site_content_proposals table exists: an English Editor's change then cannot be kept. */
+    public static function proposalsReady(): bool
+    {
+        return Schema::hasTable('site_content_proposals');
+    }
+
+    /**
+     * Rewritten lines waiting for the English check that belong on a page: its own and the site-wide ones.
+     *
+     * @return array<string, string> key (PageText::textKey) => the words proposed
+     */
+    public static function proposalsFor(string $page): array
+    {
+        if (self::$scanning || ! self::proposalsReady()) {
+            return [];
+        }
+
+        return DB::table('site_content_proposals')->whereIn('page', [$page, '*'])->pluck('value', 'slot')->all();
     }
 
     /** True for a public page the editor can change (one of config/site_content.php's pages). */
@@ -190,10 +217,15 @@ final class SiteContent
     public function all(): array
     {
         if ($this->changes === null) {
-            // Without the table (a deploy before its migration) every page simply shows its original.
-            $this->changes = Schema::hasTable('site_contents')
-                ? DB::table('site_contents')->pluck('value', 'slot')->all()
-                : [];
+            // Without the table (a deploy before its migration) every page simply shows its original. So does a page
+            // drawn while the database cannot be reached: the error page's header asks for its logo too.
+            try {
+                $this->changes = Schema::hasTable('site_contents')
+                    ? DB::table('site_contents')->pluck('value', 'slot')->all()
+                    : [];
+            } catch (\Throwable) {
+                return [];
+            }
         }
 
         return $this->changes;
