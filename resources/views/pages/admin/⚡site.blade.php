@@ -386,7 +386,11 @@ new #[Layout('layouts::admin', ['title' => 'Site content'])] class extends Compo
      * The lines of the page with what was rewritten, and the rewrites whose line left the page.
      *
      * @param  \Illuminate\Support\Collection<int, object>  $rewrites
-     * @return array{rows: list<array<string, mixed>>, gone: list<array<string, mixed>>, failed: bool, error: ?string, shown: int}
+     * When the page could not be read nothing is known about which lines are still on
+     * it, so no rewrite is called gone: they are all listed as they are ('kept'), each
+     * with its way back to the original.
+     *
+     * @return array{rows: list<array<string, mixed>>, gone: list<array<string, mixed>>, kept: list<array<string, mixed>>, failed: bool, error: ?string, shown: int}
      */
     private function words($rewrites): array
     {
@@ -406,10 +410,12 @@ new #[Layout('layouts::admin', ['title' => 'Site content'])] class extends Compo
         $shown = array_values(array_filter($rows, fn (array $row): bool => (! $this->changedOnly || $row['changed'])
             && ($needle === '' || str_contains(mb_strtolower($row['original'].' '.$this->edits[$row['hash']]), $needle))));
         $seen = array_column($rows, 'hash');
-        $gone = $mine->reject(fn (object $row, string $hash): bool => in_array($hash, $seen, true))
-            ->map(fn (object $row, string $hash): array => ['hash' => $hash, 'original' => (string) $row->original, 'value' => $row->value])->values()->all();
+        $describe = fn (object $row, string $hash): array => ['hash' => $hash, 'original' => (string) $row->original, 'value' => $row->value];
+        $failed = $lines === null;
+        $gone = $failed ? [] : $mine->reject(fn (object $row, string $hash): bool => in_array($hash, $seen, true))->map($describe)->values()->all();
+        $kept = $failed ? $mine->map($describe)->values()->all() : [];
 
-        return ['rows' => $shown, 'gone' => $gone, 'failed' => $lines === null, 'error' => PageScan::$error, 'shown' => count($rows)];
+        return ['rows' => $shown, 'gone' => $gone, 'kept' => $kept, 'failed' => $failed, 'error' => PageScan::$error, 'shown' => count($rows)];
     }
 };
 ?>

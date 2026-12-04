@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
 use Livewire\Livewire;
 
 /*
@@ -164,6 +166,21 @@ it('lists a rewrite whose original left the page, so it can be removed', functio
     DB::table('site_contents')->insert(['slot' => 'text:/christianyouth:0123456789abcdef', 'value' => 'New', 'original' => 'Old words', 'created_at' => now(), 'updated_at' => now()]);
 
     wordsPage()->assertSee('No longer on the page')->assertSee('Old words')->call('resetLine', '0123456789abcdef');
+    expect(DB::table('site_contents')->count())->toBe(0);
+});
+
+it('does not call a rewrite gone when the page could not be read, and still lets it be put back', function () {
+    DB::table('site_contents')->insert(['slot' => 'text:/christianyouth:0123456789abcdef', 'value' => 'New', 'original' => 'Old words', 'created_at' => now(), 'updated_at' => now()]);
+    Cache::forget('site-scan:/christianyouth');
+    Process::fake(['*' => Process::result(errorOutput: 'Fatal error: Unable to start curl module', exitCode: 255)]);
+    Http::fake(['*' => Http::response('', 500)]);
+
+    Livewire::actingAs(staff('Admin'))->withQueryParams(['mode' => 'words', 'page' => 'christian-youth'])->test('pages::admin.site')
+        ->assertSee('This page could not be read')
+        ->assertSee('Rewritten on this page')->assertSee('Old words')
+        ->assertDontSee('No longer on the page')
+        ->call('resetLine', '0123456789abcdef');
+
     expect(DB::table('site_contents')->count())->toBe(0);
 });
 

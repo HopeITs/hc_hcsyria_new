@@ -166,6 +166,7 @@ return [
         'team' => 'Our Team',
         'covers' => 'Cover photos',
         'content' => 'Page content',
+        'site' => 'Site content',
         'users' => 'Users',
         'students' => 'Students',
         'active' => 'Active',

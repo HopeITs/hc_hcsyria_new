@@ -33,6 +33,18 @@
         </div>
     @endif
 
+    @if ($words['kept'] !== [])
+        <x-admin.panel title="Rewritten on this page" :count="count($words['kept'])">
+            <p class="muted" style="margin: 0; padding: 0 16px 8px">The page could not be read just now, so these are listed as they were saved. They still show on the page.</p>
+            @foreach ($words['kept'] as $kept)
+                <div class="sc-line" wire:key="kept-{{ $kept['hash'] }}" style="padding: 10px 16px">
+                    <div class="was">Was: <q>{{ $kept['original'] }}</q> → <q>{{ $kept['value'] }}</q></div>
+                    <div class="act"><button type="button" class="btn btn-g s" wire:click="resetLine('{{ $kept['hash'] }}')"><x-admin.icon name="out" class="i16" />Back to the original</button></div>
+                </div>
+            @endforeach
+        </x-admin.panel>
+    @endif
+
     @if ($words['gone'] !== [])
         <x-admin.panel title="No longer on the page" :count="count($words['gone'])">
             <p class="muted" style="margin: 0; padding: 0 16px 8px">These were rewritten, but the original words are no longer on the page (the page was changed). They have no effect. Remove them if they are not needed.</p>

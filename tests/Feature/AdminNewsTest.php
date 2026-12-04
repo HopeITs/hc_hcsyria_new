@@ -199,7 +199,7 @@ it('asks for what is missing', function (array $values, array $errors) {
     'a title, a date and text' => [['form.title' => '', 'form.date' => '', 'form.content' => '<p></p>'], ['form.title', 'form.date', 'form.content']],
     'a video link for a video item' => [['form.type' => '3', 'form.video' => ''], ['form.video']],
     'a known kind and place' => [['form.type' => '9', 'form.place_id' => '999'], ['form.type', 'form.place_id']],
-    'a tag' => [['form.tags' => [], 'form.newTags' => ' , '], ['tags']],
+    'a tag' => [['form.tags' => [], 'form.newTags' => ' , '], ['form.tags']],
     'a title no longer than 100' => [['form.title' => str_repeat('a', 101)], ['form.title']],
 ]);
 
@@ -213,6 +213,12 @@ it('makes the new tags typed in, reuses one that exists by any capitalisation, a
     $names = DB::table('news_tags')->join('tags', 'tags.id', '=', 'news_tags.tag_id')->where('news_id', $news->id)->pluck('name')->all();
 
     expect($names)->toEqualCanonicalizing(['zqn fresh tag', $existing->name])->and(DB::table('tags')->count())->toBe($before + 1);
+});
+
+it('shows the missing-tag message under the tags, where staff can see it', function () {
+    newsPage()->fill(newsForm(['form.tags' => [], 'form.newTags' => '']))->call('save')
+        ->assertHasErrors('form.tags')
+        ->assertSee('Choose at least one tag, or type a new one.');
 });
 
 it('refuses a tag longer than 50 characters', function () {

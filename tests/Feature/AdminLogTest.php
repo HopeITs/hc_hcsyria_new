@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Admin\WriteActivityLog;
 use App\Models\Log;
 use App\Queries\AdminLogQuery;
 use Illuminate\Support\Facades\DB;
@@ -60,6 +61,17 @@ it('filters by tab, grouping the newsletter\'s lists with its items, and searche
     $page->set('tab', 'all')->set('search', '#55')->assertSee('Nothing matches')->set('search', '55')->assertSee('zql tag');
     $page->set('search', 'Test Viewer')->assertSee('zql project');
     expect(AdminLogQuery::tabOf(35))->toBe('newsletter')->and(AdminLogQuery::tabOf(8))->toBeNull();
+});
+
+it('shows the Site content changes under their own tab, without an item number', function () {
+    logEntry(['operation' => 'zql words changed', 'category' => WriteActivityLog::SITE, 'project_id' => 502849, 'previous_data' => 'old words', 'current_data' => 'new words']);
+    logEntry(['operation' => 'zql project', 'category' => 0]);
+
+    $page = Livewire::actingAs(staff('Admin'))->test('pages::admin.log')->set('search', 'zql');
+    $page->assertSee('zql words changed')->assertSee('Site content');
+
+    $page->set('tab', 'site')->assertSee('zql words changed')->assertSee('new words')->assertDontSee('zql project')->assertDontSee('#502849');
+    expect(AdminLogQuery::tabOf(WriteActivityLog::SITE))->toBe('site');
 });
 
 it('leaves out entries before 2022', function () {

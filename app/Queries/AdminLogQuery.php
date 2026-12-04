@@ -2,6 +2,7 @@
 
 namespace App\Queries;
 
+use App\Actions\Admin\WriteActivityLog;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -30,11 +31,13 @@ final class AdminLogQuery
         'team' => [5],
         'covers' => [9],
         'content' => [10],
+        // Site content: wording, pictures, films and logo order changed from the dashboard.
+        'site' => [WriteActivityLog::SITE],
         'users' => [12],
         'students' => [7],
     ];
 
-    public const TABS = ['all', 'projects', 'initiatives', 'successes', 'newsletter', 'magazine', 'team', 'covers', 'content', 'users', 'students'];
+    public const TABS = ['all', 'projects', 'initiatives', 'successes', 'newsletter', 'magazine', 'team', 'covers', 'content', 'site', 'users', 'students'];
 
     private const SINCE = '2022-01-01 00:00:00';
 

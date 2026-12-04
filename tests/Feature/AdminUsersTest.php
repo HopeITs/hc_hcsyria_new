@@ -75,10 +75,14 @@ it('asks for a name, a unique email and a strong password', function (array $val
     'a short password' => [['form.password' => 'short1'], ['form.password']],
     'a password without numbers' => [['form.password' => 'only letters in this one'], ['form.password']],
     'an email that is not one' => [['form.email' => 'nope'], ['form.email']],
-    'no role' => [['form.roles' => []], ['roles']],
+    'no role' => [['form.roles' => []], ['form.roles']],
     'a role that does not exist' => [['form.roles' => ['999999']], ['form.roles.0']],
     'a city that does not exist' => [['form.places' => ['999999']], ['form.places.0']],
 ]);
+
+it('shows the missing-role message under the roles, where staff can see it', function () {
+    usersPage()->fill(userForm(['form.roles' => []]))->call('save')->assertSee('Choose at least one role.');
+});
 
 it('refuses an email that another account has', function () {
     $other = staff('Viewer');
