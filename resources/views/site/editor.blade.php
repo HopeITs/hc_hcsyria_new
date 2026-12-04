@@ -3,13 +3,24 @@
     frame with ?sc-edit=1, for staff only). Text is already wrapped by PageText::decorate(); this adds the hover
     outline, in-place typing, and the "replace picture" / "back to the original" bar, and reports each change to
     the dashboard with postMessage. It changes nothing itself: the dashboard saves, then answers.
+
+    $approve: the account's words show at once, and it approves or rejects lines waiting for the English check
+    (data-sc-p); $propose: an English Editor, whose words wait for that check and who may take them back.
 --}}
-@php($hint = match (true) {
-    $words && $pictures => 'Click any text to type over it · click or drop a file on a picture or logo to replace it',
-    $words => 'Click any text to type over it',
-    default => 'Click a picture or logo to replace it, or drop a file onto it',
-})
-<script>window.__scConfig = {!! json_encode(['endpoint' => $endpoint, 'token' => $token, 'leave' => $leave, 'hint' => $hint], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!};</script>
+@php
+    $things = match (true) {
+        $pictures && $logos => 'a picture or logo',
+        $logos => 'a logo',
+        default => 'a picture',
+    };
+    $hint = match (true) {
+        $propose && ! $pictures && ! $logos => 'Click any text to type over it · your changes wait for the English check',
+        $words && ($pictures || $logos) => "Click any text to type over it · click or drop a file on $things to replace it",
+        $words => 'Click any text to type over it',
+        default => 'Click '.$things.' to replace it, or drop a file onto it',
+    };
+@endphp
+<script>window.__scConfig = {!! json_encode(['endpoint' => $endpoint, 'token' => $token, 'leave' => $leave, 'hint' => $hint, 'approve' => $approve, 'propose' => $propose], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!};</script>
 @verbatim
 <style id="sc-style">
     /* Everything must be there to click: no loading screen, nothing waiting to scroll into view. */
@@ -19,6 +30,9 @@
     html,body{overflow:auto!important;height:auto!important}
     [data-sc-t]{cursor:text}
     [data-sc-c]{text-decoration:underline dotted #d99b00;text-underline-offset:4px}
+    [data-sc-p]{background:rgb(255 214 102/.55);box-shadow:0 0 0 2px rgb(255 214 102/.55);border-radius:3px;text-decoration:none}
+    #sc-bar button.ok{background:#1d7a4c}
+    #sc-bar .tip.wait{background:#9a6412;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     [data-sc-t][contenteditable]{outline:2px solid #be1f24!important;outline-offset:3px;background:rgb(255 255 255/.92);color:#222!important;text-decoration:none;border-radius:3px;min-width:1ch;cursor:text;-webkit-user-select:text;user-select:text;text-shadow:none}
     [data-sc-saved]{animation:scsaved 1s ease}
     @keyframes scsaved{0%{background:#b6e8cd}100%{background:transparent}}
@@ -69,6 +83,7 @@
         if (m.type === 'text') request('/text', {where: m.where, original: m.original, text: m.text}).then(finish);
         else if (m.type === 'order') request('/order', {group: m.group, ids: m.ids}).then(function (r) { if (r.ok) location.reload(); else { finish(r); location.reload(); } });
         else if (m.type === 'reset') request('/reset', {key: m.key}).then(function (r) { if (r.ok) location.reload(); else finish(r); });
+        else if (m.type === 'approve' || m.type === 'decline') request('/' + m.type, {key: m.key}).then(function (r) { if (r.ok) location.reload(); else finish(r); });
         else if (m.type === 'image') {
             var send = function (file) {
                 var form = new FormData();
@@ -103,16 +118,29 @@
         current = el; clearTimeout(hideTimer);
         var r = el.getBoundingClientRect();
         box.style.cssText = 'display:block;left:' + (r.left - 3) + 'px;top:' + (r.top - 3) + 'px;width:' + (r.width + 6) + 'px;height:' + (r.height + 6) + 'px';
-        var isText = el.hasAttribute('data-sc-t'), changed = el.hasAttribute('data-sc-c');
+        var isText = el.hasAttribute('data-sc-t'), changed = el.hasAttribute('data-sc-c'), waiting = el.hasAttribute('data-sc-p');
         bar.innerHTML = '';
         if (!isText) bar.appendChild(button('Replace picture', function () { pick(el); }));
         if (isText) bar.appendChild(button('✎ Edit text', function () { edit(el); }));
+        // Words waiting for the English check: shown as proposed; visitors still read data-sc-n.
+        if (waiting) {
+            var now = document.createElement('span'); now.className = 'tip wait';
+            now.textContent = 'Waiting for the English check · visitors see: “' + (el.getAttribute('data-sc-n') || '') + '”';
+            now.title = now.textContent; bar.appendChild(now);
+            if (cfg.approve) {
+                bar.appendChild(button('✓ Approve', function () { resetKey(el.getAttribute('data-sc-t'), el, 'approve'); }, 'ok'));
+                bar.appendChild(button('✕ Reject', function () { resetKey(el.getAttribute('data-sc-t'), el, 'decline'); }, 'back'));
+            } else if (cfg.propose) {
+                bar.appendChild(button('↺ Take back', function () { resetKey(el.getAttribute('data-sc-t'), el, 'decline'); }, 'back'));
+            }
+        }
         var group = el.closest && el.closest('[data-sc-group]');
         if (group && el.closest('[data-sc-item]')) {
             var hint = document.createElement('span'); hint.textContent = '⠿ Drag to reorder'; hint.className = 'tip'; bar.appendChild(hint);
             if (group.hasAttribute('data-sc-c')) bar.appendChild(button('↺ Original order', function () { resetKey(group.getAttribute('data-sc-order-key'), group); }, 'back'));
         }
-        if (changed) bar.appendChild(button('↺ Back to the original', function () { reset(el); }, 'back'));
+        // An English Editor cannot put live words back: that is a change of words, which waits too (they type the original over it).
+        if (changed && !(isText && cfg.propose)) bar.appendChild(button('↺ Back to the original', function () { reset(el); }, 'back'));
         bar.style.display = 'flex';
         var top = Math.max(6, r.top - 38), left = Math.min(Math.max(6, r.left), window.innerWidth - bar.offsetWidth - 6);
         bar.style.top = top + 'px'; bar.style.left = left + 'px';
@@ -214,9 +242,9 @@
         if (!file || (video ? file.type !== 'video/mp4' : !/^image\/(jpeg|png|webp)$/.test(file.type))) { toast(video ? 'That needs an MP4 film' : 'That needs a JPEG, PNG or WebP picture', true); return; }
         pick(t, file);
     }, true);
-    function resetKey(key, el) {
+    function resetKey(key, el, type) {
         var id = ++seq; pending[id] = el;
-        post({type: 'reset', id: id, key: key});
+        post({type: type || 'reset', id: id, key: key});
     }
 
     // Logos: drag one onto another to put it there. The rest move along; the page is rebuilt when it is saved.
@@ -269,14 +297,22 @@
         el.classList.remove('sc-busy');
         if (!result.ok) { if (el.hasAttribute('data-sc-t')) el.textContent = el.__before; if (result.message) toast(result.message, true); return; }
         if (el.hasAttribute('data-sc-t')) {
-            el.setAttribute('data-sc-c', '1');
             el.setAttribute('data-sc-saved', ''); setTimeout(function () { el.removeAttribute('data-sc-saved'); }, 1000);
-            toast('Saved');
+            if (result.pending) {
+                // Kept aside for the English check: visitors still read what the line said before.
+                if (!el.hasAttribute('data-sc-p')) el.setAttribute('data-sc-n', el.__before);
+                el.setAttribute('data-sc-p', '1');
+                toast('Sent for the English check');
+            } else {
+                el.removeAttribute('data-sc-p'); el.removeAttribute('data-sc-n');
+                el.setAttribute('data-sc-c', '1');
+                toast('Saved');
+            }
         }
     }
     window.addEventListener('message', function (e) {
         if (e.origin !== origin || !e.data || e.data.sc !== 1 || e.data.type !== 'done') return;
-        finished(e.data.id, {ok: e.data.ok, message: e.data.message});
+        finished(e.data.id, {ok: e.data.ok, message: e.data.message, pending: !!e.data.pending});
     });
 
     // On the public site there is no dashboard around the page: a way out of editing.

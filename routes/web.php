@@ -69,6 +69,8 @@ Route::middleware(['auth', 'throttle:120,1'])->prefix('site-edit')->name('site-e
     Route::post('/file', [SiteEditController::class, 'file'])->name('file');
     Route::post('/order', [SiteEditController::class, 'order'])->name('order');
     Route::post('/reset', [SiteEditController::class, 'reset'])->name('reset');
+    Route::post('/approve', [SiteEditController::class, 'approve'])->name('approve');
+    Route::post('/decline', [SiteEditController::class, 'decline'])->name('decline');
 });
 
 // Images, files and video, from MEDIA_ROOT, at the URLs the legacy site used.

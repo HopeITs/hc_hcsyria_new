@@ -75,27 +75,37 @@ final class PageText
      *
      * @param  array<string, string>  $changes
      * @param  array<string, string>  $slots  address => slot key
-     * @param  bool  $words  mark the text up (an account that may change the words)
-     * @param  bool  $pictures  mark the pictures up (an account that may change pictures and logos)
+     * @param  bool  $words  mark the text up (an account that may change the words, or propose new ones)
+     * @param  bool  $pictures  mark the pictures up (an account that may change pictures and films)
+     * @param  bool  $logos  mark the logos up (an account that may change logos)
+     * @param  array<string, string>  $proposals  lines rewritten by an English Editor and waiting for the English check:
+     *                                            shown with the words proposed, marked data-sc-p, and their words now (data-sc-n)
      */
-    public static function decorate(string $html, array $changes, string $page, array $slots, bool $words = true, bool $pictures = true): string
+    public static function decorate(string $html, array $changes, string $page, array $slots, bool $words = true, bool $pictures = true, bool $logos = true, array $proposals = []): string
     {
         $e = fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
         return self::walk(
             $html,
-            function (string $text, bool $wide) use ($changes, $page, $e, $words): ?string {
+            function (string $text, bool $wide) use ($changes, $proposals, $page, $e, $words): ?string {
                 if (! $words) {
                     return null;
                 }
 
                 $key = self::textKey($wide ? '*' : $page, $text);
-                $now = $changes[$key] ?? $text;
+                $live = $changes[$key] ?? $text;
+                $waiting = $proposals[$key] ?? null;
 
-                return '<span data-sc-t="'.$e($key).'" data-sc-o="'.$e($text).'" data-sc-w="'.($wide ? '*' : $e($page)).'"'.(isset($changes[$key]) ? ' data-sc-c="1"' : '').'>'.$e($now).'</span>';
+                return '<span data-sc-t="'.$e($key).'" data-sc-o="'.$e($text).'" data-sc-w="'.($wide ? '*' : $e($page)).'"'
+                    .(isset($changes[$key]) ? ' data-sc-c="1"' : '')
+                    .($waiting === null ? '' : ' data-sc-p="1" data-sc-n="'.$e($live).'"')
+                    .'>'.$e($waiting ?? $live).'</span>';
             },
-            function (string $src, bool $wide, string $tag) use ($changes, $page, $slots, $e, $pictures): ?string {
-                if (! $pictures) {
+            function (string $src, bool $wide, string $tag) use ($changes, $page, $slots, $e, $pictures, $logos): ?string {
+                // A logo is the Publisher's; any other picture or film is for whoever may change pictures.
+                $isLogo = isset($slots[$src]) ? SiteContent::isLogoSlot($slots[$src]) : self::isLogo($src);
+
+                if (! ($isLogo ? $logos : $pictures)) {
                     return null;
                 }
 

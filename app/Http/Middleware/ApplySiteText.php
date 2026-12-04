@@ -33,15 +33,23 @@ class ApplySiteText
 
         // Staff who may change the site, on a page that can be changed, are offered the editor. A visitor, or a
         // member who cannot, gets the page exactly as it is.
+        // Words: the Admin's and English Checker's show at once (and they approve what waits); an English Editor's wait
+        // for the English check. Logos are the Publisher's; other pictures and films are for whoever may change pictures.
         $user = Auth::user();
-        $words = $user !== null && AdminAccessQuery::can($user, AdminCapability::EditSiteWords);
-        $pictures = $user !== null && AdminAccessQuery::can($user, AdminCapability::EditSitePictures);
-        $staff = ($words || $pictures) && SiteContent::editablePage($page);
+        $can = fn (AdminCapability $capability): bool => $user !== null && AdminAccessQuery::can($user, $capability);
+        $approve = $can(AdminCapability::EditSiteWords);
+        $propose = ! $approve && $can(AdminCapability::ProposeSiteWords);
+        $pictures = $can(AdminCapability::EditSitePictures);
+        $logos = $can(AdminCapability::EditSiteLogos);
+        $staff = ($approve || $propose || $pictures || $logos) && SiteContent::editablePage($page);
         $html = (string) $response->getContent();
 
         if ($staff && $request->boolean('sc-edit')) {
-            $html = PageText::decorate($html, $changes, $page, SiteContent::slotAddresses(), $words, $pictures);
-            $html = $this->before('</body>', $html, view('site.editor', ['endpoint' => url('/site-edit'), 'token' => csrf_token(), 'leave' => url($page), 'words' => $words, 'pictures' => $pictures])->render());
+            $html = PageText::decorate($html, $changes, $page, SiteContent::slotAddresses(), $approve || $propose, $pictures, $logos, SiteContent::proposalsFor($page));
+            $html = $this->before('</body>', $html, view('site.editor', [
+                'endpoint' => url('/site-edit'), 'token' => csrf_token(), 'leave' => url($page),
+                'words' => $approve || $propose, 'pictures' => $pictures, 'logos' => $logos, 'approve' => $approve, 'propose' => $propose,
+            ])->render());
 
             return $response->setContent($html)->withHeaders(['Cache-Control' => 'no-store, private']);
         }

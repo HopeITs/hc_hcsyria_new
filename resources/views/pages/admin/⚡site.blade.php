@@ -27,9 +27,12 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  * (ReceivesPictures), a film is checked by its bytes. Slot keys carry a dot, which a
  * Livewire property path cannot, so the form uses "__" in its place.
  *
- * Who may change what: the words are Admin's and English Checker's (EditSiteWords); pictures,
- * logos and films are Admin's, Publisher's and Photos Editor's (EditSitePictures). The page
- * opens for either, shows each person only what they may change, and every save asks again.
+ * Who may change what: the words are Admin's and English Checker's (EditSiteWords), shown at
+ * once; an English Editor's words (ProposeSiteWords) wait for the English check, which the
+ * Admin or English Checker gives on the page itself or in "Waiting for check". Pictures and
+ * films are Admin's, Publisher's and Photos Editor's (EditSitePictures); logos, and the order
+ * of a strip of them, the Publisher's alone (EditSiteLogos). The page opens for any of them,
+ * shows each person only what they may change, and every save asks again.
  *
  * Three modes. "Visual" (the default) opens the real page full size and staff click the
  * words to type over them, or a picture to replace it; the editor lives inside the page
@@ -105,8 +108,19 @@ new #[Layout('layouts::admin', ['title' => 'Site content'])] class extends Compo
     {
         return match (true) {
             $mode === 'words' && $this->may(AdminCapability::EditSiteWords) => 'words',
-            $mode === 'media' && $this->may(AdminCapability::EditSitePictures) => 'media',
+            $mode === 'media' && ($this->may(AdminCapability::EditSitePictures) || $this->may(AdminCapability::EditSiteLogos)) => 'media',
+            $mode === 'check' && ($this->may(AdminCapability::EditSiteWords) || $this->may(AdminCapability::ProposeSiteWords)) => 'check',
             default => 'visual',
+        };
+    }
+
+    /** What changing a slot needs: words for a paragraph, logos for a logo, pictures for any other picture or film. */
+    private function slotCapability(string $key): AdminCapability
+    {
+        return match (true) {
+            in_array(SiteContent::slot($key)['type'] ?? null, ['text', 'long'], true) => AdminCapability::EditSiteWords,
+            SiteContent::isLogoSlot($key) => AdminCapability::EditSiteLogos,
+            default => AdminCapability::EditSitePictures,
         };
     }
 
@@ -129,8 +143,8 @@ new #[Layout('layouts::admin', ['title' => 'Site content'])] class extends Compo
     /** A file was dropped on a card: it is checked and stored at once. */
     public function updatedUploads(mixed $value, string $name): void
     {
-        $this->allow(AdminCapability::EditSitePictures);
         $key = $this->key($name);
+        $this->allow($this->slotCapability($key));
         $slot = SiteContent::slot($key);
 
         if ($slot === null || ! str_starts_with($key, $this->page.'.')) {
@@ -177,8 +191,8 @@ new #[Layout('layouts::admin', ['title' => 'Site content'])] class extends Compo
     public function reset_slot(string $name): void
     {
         $key = $this->key($name);
-        // Putting a paragraph back is a change of words; a picture or film, of pictures.
-        $this->allow(in_array(SiteContent::slot($key)['type'] ?? null, ['text', 'long'], true) ? AdminCapability::EditSiteWords : AdminCapability::EditSitePictures);
+        // Putting a paragraph back is a change of words; a logo, of logos; any other picture or film, of pictures.
+        $this->allow($this->slotCapability($key));
         app(ManageSiteContent::class)->reset($key, Auth::user());
         $this->done('site.reset');
         $this->loadTexts();
@@ -191,9 +205,34 @@ new #[Layout('layouts::admin', ['title' => 'Site content'])] class extends Compo
      */
     public function saveEdit(string $where, string $original, string $text): array
     {
+        abort_unless($this->may(AdminCapability::EditSiteWords) || $this->may(AdminCapability::ProposeSiteWords), 403);
+        $result = app(EditSitePage::class)->text($where, $original, $text, Auth::user());
+
+        return $this->saved($result, ($result['pending'] ?? false) ? 'site.proposed' : 'site.text');
+    }
+
+    /**
+     * Words waiting for the English check go on the page (from the page itself, or the list).
+     *
+     * @return array{ok: bool, message: string}
+     */
+    public function approveEdit(string $key): array
+    {
         $this->allow(AdminCapability::EditSiteWords);
 
-        return $this->saved(app(EditSitePage::class)->text($where, $original, $text, Auth::user()), 'site.text');
+        return $this->saved(app(EditSitePage::class)->approve($key, Auth::user()), 'site.approved');
+    }
+
+    /**
+     * Words waiting for the English check are rejected, or taken back by the English Editor who sent them.
+     *
+     * @return array{ok: bool, message: string}
+     */
+    public function declineEdit(string $key): array
+    {
+        abort_unless($this->may(AdminCapability::EditSiteWords) || $this->may(AdminCapability::ProposeSiteWords), 403);
+
+        return $this->saved(app(EditSitePage::class)->decline($key, Auth::user()), $this->may(AdminCapability::EditSiteWords) ? 'site.declined' : 'site.withdrawn');
     }
 
     /**
@@ -204,7 +243,8 @@ new #[Layout('layouts::admin', ['title' => 'Site content'])] class extends Compo
      */
     public function applyImage(string $slot, string $key, string $src, bool $video = false): array
     {
-        $this->allow(AdminCapability::EditSitePictures);
+        // Which of the two it needs (a logo, or any other picture) is EditSitePage's to say.
+        abort_unless($this->may(AdminCapability::EditSitePictures) || $this->may(AdminCapability::EditSiteLogos), 403);
         abort_if($this->drop === null, 422);
 
         $result = app(EditSitePage::class)->file($slot, $key, $src, $video, $this->drop, Auth::user());
@@ -221,7 +261,7 @@ new #[Layout('layouts::admin', ['title' => 'Site content'])] class extends Compo
      */
     public function saveOrder(string $group, array $ids): array
     {
-        $this->allow(AdminCapability::EditSitePictures);
+        $this->allow(AdminCapability::EditSiteLogos);
 
         return $this->saved(app(EditSitePage::class)->order($group, $ids, Auth::user()), 'site.order');
     }
@@ -351,6 +391,11 @@ new #[Layout('layouts::admin', ['title' => 'Site content'])] class extends Compo
 
         $this->page = $this->mode === 'words' || $this->page !== 'sitewide' ? $this->page : 'home';
 
+        // A page with no words of its own (the header logo, whose url is the home page's) has no words list.
+        if ($this->mode === 'words' && config("site_content.pages.{$this->page}.words") === false) {
+            $this->page = 'home';
+        }
+
         if ($this->page === 'sitewide') {
             $current = ['label' => 'Menu, header and footer', 'url' => '/home', 'icon' => 'menu', 'blurb' => 'The words on every page: the menu, the header and the footer.', 'slots' => []];
         } else {
@@ -359,10 +404,18 @@ new #[Layout('layouts::admin', ['title' => 'Site content'])] class extends Compo
 
         $canWords = $this->may(AdminCapability::EditSiteWords);
         $canPictures = $this->may(AdminCapability::EditSitePictures);
+        $canLogos = $this->may(AdminCapability::EditSiteLogos);
+        $canPropose = ! $canWords && $this->may(AdminCapability::ProposeSiteWords);
         $this->mode = $this->allowedMode($this->mode);
 
-        // The cards of the list: pictures and films for those who may change them, paragraphs for those who may change words.
-        $current['slots'] = array_filter($current['slots'], fn (array $slot): bool => in_array($slot['type'], ['text', 'long'], true) ? $canWords : $canPictures);
+        // The cards of the list: paragraphs for those who may change words, logos for those who may change logos,
+        // other pictures and films for those who may change pictures.
+        $current['slots'] = array_filter($current['slots'], fn (array $slot): bool => match (true) {
+            in_array($slot['type'], ['text', 'long'], true) => $canWords,
+            (bool) ($slot['logo'] ?? false) => $canLogos,
+            default => $canPictures,
+        });
+        $waiting = $this->waiting($pages, $canPropose);
 
         $changed = collect($current['slots'])->where('changed', true)->count();
         $count = fn (string $where): int => $rewrites->filter(fn (object $row): bool => str_starts_with($row->slot, "text:$where:"))->count();
@@ -378,8 +431,48 @@ new #[Layout('layouts::admin', ['title' => 'Site content'])] class extends Compo
             'ready' => $ready,
             'canWords' => $canWords,
             'canPictures' => $canPictures,
+            'canLogos' => $canLogos,
+            'canPropose' => $canPropose,
+            'canCheck' => $canWords || $canPropose,
+            'waiting' => $waiting,
             'words' => $ready && $this->mode === 'words' ? $this->words($rewrites) : null,
         ];
+    }
+
+    /**
+     * Lines rewritten by an English Editor and waiting for the English check, oldest first: every one for whoever
+     * approves them, the English Editor's own for them.
+     *
+     * @param  array<string, array<string, mixed>>  $pages
+     * @return list<array{key: string, page: string, url: string, original: string, now: string, value: string, by: string, mine: bool, when: string}>
+     */
+    private function waiting(array $pages, bool $ownOnly): array
+    {
+        if (! SiteContent::proposalsReady() || ! ($this->may(AdminCapability::EditSiteWords) || $this->may(AdminCapability::ProposeSiteWords))) {
+            return [];
+        }
+
+        $labels = collect($pages)->reject(fn (array $p): bool => ($p['words'] ?? true) === false)->mapWithKeys(fn (array $p): array => [$p['url'] => $p['label']])->all() + ['*' => 'Menu, header & footer'];
+        $live = DB::table('site_contents')->where('slot', 'like', 'text:%')->pluck('value', 'slot');
+
+        return DB::table('site_content_proposals as p')
+            ->leftJoin('users as u', 'u.id', '=', 'p.proposed_by')
+            ->when($ownOnly, fn ($q) => $q->where('p.proposed_by', Auth::id()))
+            ->orderBy('p.updated_at')
+            ->get(['p.slot', 'p.page', 'p.original', 'p.value', 'p.proposed_by', 'p.updated_at', 'u.name'])
+            ->map(fn (object $row): array => [
+                'key' => (string) $row->slot,
+                'page' => $labels[$row->page] ?? (string) $row->page,
+                'url' => $row->page === '*' ? '/home' : (string) $row->page,
+                'original' => (string) $row->original,
+                'now' => (string) ($live[$row->slot] ?? $row->original),
+                'value' => (string) $row->value,
+                'by' => (string) ($row->name ?? 'Unknown'),
+                'mine' => (int) $row->proposed_by === (int) Auth::id(),
+                'when' => \Illuminate\Support\Carbon::parse($row->updated_at)->diffForHumans(),
+            ])
+            ->values()
+            ->all();
     }
 
     /**
@@ -423,15 +516,18 @@ new #[Layout('layouts::admin', ['title' => 'Site content'])] class extends Compo
 <div class="stack" x-data="{ drag: null }">
     <x-admin.page-header title="Site content"
         :subtitle="match (true) {
-            $canWords && $canPictures => 'Change the pictures, logos, films and words of the public pages. Nothing here touches the original: reset anything to bring it back.',
-            $canWords => 'Change the words of the public pages. Nothing here touches the original: reset anything to bring it back.',
-            default => 'Change the pictures, logos and films of the public pages: replace one, or drop a file onto it. Nothing here touches the original: reset anything to bring it back.',
+            $canWords && $canPictures => 'Change the pictures, films and words of the public pages, and approve words waiting for the English check. Nothing here touches the original: reset anything to bring it back.',
+            $canWords => 'Change the words of the public pages, and approve words waiting for the English check. Nothing here touches the original: reset anything to bring it back.',
+            $canPropose => 'Change the words of the public pages. Your changes wait for the English check: visitors see them once they are approved.',
+            $canLogos => 'Change the pictures, logos and films of the public pages: replace one, or drop a file onto it. Nothing here touches the original: reset anything to bring it back.',
+            default => 'Change the pictures and films of the public pages: replace one, or drop a file onto it. Nothing here touches the original: reset anything to bring it back.',
         }">
         <x-slot:actions>
             <div class="seg" role="radiogroup" aria-label="What to change">
                 <label><input type="radio" value="visual" wire:model.live="mode"><span>Edit the page</span></label>
-                @if ($canPictures)<label><input type="radio" value="media" wire:model.live="mode"><span>Pictures &amp; logos</span></label>@endif
+                @if ($canPictures || $canLogos)<label><input type="radio" value="media" wire:model.live="mode"><span>{{ $canLogos ? 'Pictures & logos' : 'Pictures & films' }}</span></label>@endif
                 @if ($canWords)<label><input type="radio" value="words" wire:model.live="mode"><span>Words list</span></label>@endif
+                @if ($canCheck)<label><input type="radio" value="check" wire:model.live="mode"><span>Waiting for check @if (count($waiting) > 0)<b class="tnum">({{ count($waiting) }})</b>@endif</span></label>@endif
             </div>
             <a href="{{ $current['url'] }}" target="_blank" rel="noopener" class="btn btn-o"><x-admin.icon name="ext" />Open {{ $current['label'] }}</a>
         </x-slot:actions>
@@ -443,9 +539,12 @@ new #[Layout('layouts::admin', ['title' => 'Site content'])] class extends Compo
             Its table is missing. Run this once on the server, then reload:
             <div style="margin-top: 10px"><code>php artisan migrate --path=database/cutover/2026_11_10_000001_create_site_contents_table.php --force</code></div>
         </x-admin.empty-state>
+    @elseif ($mode === 'check')
+        <x-admin.site-waiting :$waiting :$canWords />
     @else
     <nav class="sc-stages" aria-label="Public pages">
         @foreach ($pages as $id => $stage)
+            @continue($mode === 'words' && ($stage['words'] ?? true) === false)
             <button type="button" wire:key="stage-{{ $id }}" wire:click="$set('page', '{{ $id }}')" @class(['sc-stage', 'on' => $id === $page]) aria-current="{{ $id === $page ? 'page' : 'false' }}">
                 <span class="ic"><x-admin.icon :name="$stage['icon']" /></span>
                 <span class="tx"><b>{{ $stage['label'] }}</b>
@@ -466,10 +565,12 @@ new #[Layout('layouts::admin', ['title' => 'Site content'])] class extends Compo
         <section class="sc-studio" wire:key="studio-{{ $page }}"
             x-data="siteStudio($wire)" x-on:message.window="onMessage($event)" x-on:site-changed.window="reload()">
             <div class="bar">
+                @php($things = $canLogos ? ($canPictures ? 'picture or logo' : 'logo') : 'picture')
                 <p class="muted" style="margin: 0"><b>{{ $current['label'] }}</b> ·
-                    @if ($canWords && $canPictures)click any text on the page to type over it, and click or drop a file on any picture or logo to replace it.
-                    @elseif ($canWords)click any text on the page to type over it.
-                    @else click any picture or logo on the page to replace it, or drop a file onto it.@endif
+                    @if ($canWords && ($canPictures || $canLogos))click any text on the page to type over it, and click or drop a file on any {{ $things }} to replace it.
+                    @elseif ($canWords)click any text on the page to type over it. Words waiting for the English check are marked in yellow: point at one to approve or reject it.
+                    @elseif ($canPropose)click any text on the page to type over it. Your changes are marked in yellow until the English check approves them; visitors do not see them before.
+                    @else click any {{ $things }} on the page to replace it, or drop a file onto it.@endif
                     Every change is saved as you make it.</p>
                 <div class="row-s">
                     <div class="seg" role="radiogroup" aria-label="Screen size">

@@ -49,6 +49,22 @@ class SiteEditController
         return response()->json($this->edit->reset($data['key'], $this->user()));
     }
 
+    /** Words waiting for the English check go on the page. */
+    public function approve(Request $request): JsonResponse
+    {
+        $data = $request->validate(['key' => ['required', 'string', 'max:300']]);
+
+        return response()->json($this->edit->approve($data['key'], $this->user()));
+    }
+
+    /** Words waiting for the English check are rejected, or taken back by the editor who sent them. */
+    public function decline(Request $request): JsonResponse
+    {
+        $data = $request->validate(['key' => ['required', 'string', 'max:300']]);
+
+        return response()->json($this->edit->decline($data['key'], $this->user()));
+    }
+
     private function user(): User
     {
         Gate::authorize('admin.'.AdminCapability::ManageSite->value);

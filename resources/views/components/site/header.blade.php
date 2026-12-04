@@ -72,10 +72,24 @@
      x-data="siteNav(@js(['mode' => $menu, 'overlayUntil' => $overlayUntil]))"
      @click.outside="close()" @keydown.escape.window="close(); open = false">
     <div class="site-nav__inner">
+        {{--
+            Two logos, white over the hero and in colour, each a Site content slot. The page editor
+            leaves a picture whose src a script sets alone, so while the Publisher edits the page the
+            logo names the slot showing at that moment itself (data-sc-slot follows overlay).
+        --}}
+        @php
+            $logoLight = \App\Support\Site\SiteContent::image('header.logo_light');
+            $logoColour = \App\Support\Site\SiteContent::image('header.logo');
+            $markLogo = \App\Support\Site\SiteContent::arranging();
+        @endphp
         <a class="site-nav__brand" href="/home">
             <img class="site-nav__logo" alt="Christian Hope Center"
-                 src="{{ $overlayUntil !== null ? '/images/logos/hcreverse.svg' : '/images/logos/hc.svg' }}"
-                 :src="overlay ? '/images/logos/hcreverse.svg' : '/images/logos/hc.svg'">
+                 src="{{ $overlayUntil !== null ? $logoLight : $logoColour }}"
+                 :src="overlay ? @js($logoLight) : @js($logoColour)"
+                 @if ($markLogo)
+                     data-sc-slot="{{ $overlayUntil !== null ? 'header.logo_light' : 'header.logo' }}"
+                     :data-sc-slot="overlay ? 'header.logo_light' : 'header.logo'"
+                 @endif>
         </a>
 
         <button class="site-nav__toggler" type="button" @click="open = ! open"

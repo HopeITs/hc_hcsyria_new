@@ -21,7 +21,7 @@
     <main class="login-page">
         <div class="login-column">
             <a href="/" class="login-logo">
-                <img src="/images/logos/hc.svg" alt="">
+                <img src="{{ \App\Support\Site\SiteContent::image('header.logo') }}" alt="">
                 <span class="sr-only">Hope Center</span>
             </a>
 

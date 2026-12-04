@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Admin\Navigation;
 use App\Support\Site\PageText;
 use App\Support\Site\SiteContent;
 use Illuminate\Http\UploadedFile;
@@ -32,9 +33,9 @@ function siteEditor(string $role = 'Admin')
     return Livewire::actingAs(staff($role))->test('pages::admin.site');
 }
 
-it('lets Admin, Publisher, Photos Editor and English Checker open it, and nobody else', function (string $role, bool $may) {
+it('lets Admin, Publisher, Photos Editor, English Checker and English Editor open it, and nobody else', function (string $role, bool $may) {
     $this->actingAs(staff($role))->get('/admin/site')->assertStatus($may ? 200 : 403);
-})->with([['Admin', true], ['Publisher', true], ['Photos Editor', true], ['English Checker', true], ['English Editor', false], ['Viewer', false]]);
+})->with([['Admin', true], ['Publisher', true], ['Photos Editor', true], ['English Checker', true], ['English Editor', true], ['Viewer', false]]);
 
 it('shows the original until a slot is changed', function () {
     expect(SiteContent::image('home.cover_desktop'))->toBe('/images/home/roots-cover-desktop.jpg')
@@ -193,7 +194,7 @@ it('marks the page up for staff who may change it, and for nobody else', functio
     $marked->assertOk()->assertSee('data-sc-t="text:*:', false)->assertSee('id="sc-script"', false)->assertSee('data-sc-i="img:/who-we-are:', false);
     expect($marked->headers->get('Cache-Control'))->toContain('no-store');
 
-    foreach ([null, 'Viewer', 'English Editor'] as $role) {
+    foreach ([null, 'Viewer'] as $role) {
         $this->app['auth']->forgetGuards();
         $guest = $role === null ? $this : $this->actingAs(staff($role));
         $guest->get('/who-we-are?sc-edit=1')->assertOk()->assertDontSee('data-sc-t', false)->assertDontSee('sc-script', false);
@@ -255,7 +256,7 @@ it('offers the editor on a public page only to an account that may change the si
     $this->actingAs(staff('Admin'))->get('/who-we-are')->assertOk()->assertSee('id="sc-pill"', false)->assertSee('/who-we-are?sc-edit=1', false);
     $this->actingAs(staff('Publisher'))->get('/who-we-are')->assertSee('id="sc-pill"', false);
 
-    foreach ([null, 'Viewer', 'English Editor'] as $role) {
+    foreach ([null, 'Viewer'] as $role) {
         $this->app['auth']->forgetGuards();
         $visitor = $role === null ? $this : $this->actingAs(staff($role));
         $visitor->get('/who-we-are')->assertOk()->assertDontSee('sc-pill', false);
@@ -302,7 +303,7 @@ it('swaps a picture from the public page', function () {
 it('keeps the saves for an account that may change the site', function () {
     $this->postJson('/site-edit/text', ['where' => '/christianyouth', 'original' => 'Participants', 'text' => 'x'])->assertUnauthorized();
 
-    foreach (['Viewer', 'English Editor'] as $role) {
+    foreach (['Viewer', 'Photos Editor', 'Publisher'] as $role) {
         $this->actingAs(staff($role))->postJson('/site-edit/text', ['where' => '/christianyouth', 'original' => 'Participants', 'text' => 'x'])->assertForbidden();
     }
 
@@ -310,8 +311,9 @@ it('keeps the saves for an account that may change the site', function () {
 });
 
 /*
- * Who may change what: the words are Admin's and English Checker's; pictures, logos and films are Admin's,
- * Publisher's and Photos Editor's. Each sees only what they may change, and every save asks again.
+ * Who may change what: the words are Admin's and English Checker's (an English Editor's wait for their check);
+ * pictures and films are Admin's, Publisher's and Photos Editor's; logos the Publisher's alone. Each sees only
+ * what they may change, and every save asks again.
  */
 it('gives each role only what it may change on the public page', function (string $role, bool $words, bool $pictures) {
     $this->actingAs(staff($role));
@@ -453,19 +455,21 @@ it('shows the partners in that order on the page, and marks them for dragging on
     expect($marked)->toContain('data-sc-group="/who-we-are:partners"')->toContain('data-sc-item="12"')->toContain('data-sc-c="1"');
 });
 
-it('keeps the order to whoever may change pictures, and puts the original back', function () {
+it('keeps the order of logos to the Publisher, and puts the original back', function () {
     $body = ['group' => '/who-we-are:partners', 'ids' => [3, 7]];
 
     $this->actingAs(staff('English Checker'))->postJson('/site-edit/order', $body)->assertForbidden();
     $this->actingAs(staff('Publisher'))->postJson('/site-edit/order', $body)->assertOk()->assertJson(['ok' => true]);
     expect(DB::table('site_contents')->where('slot', 'order:/who-we-are:partners')->value('value'))->toBe('[3,7]');
 
-    $this->actingAs(staff('English Checker'))->postJson('/site-edit/reset', ['key' => 'order:/who-we-are:partners'])->assertForbidden();
-    $this->actingAs(staff('Photos Editor'))->postJson('/site-edit/reset', ['key' => 'order:/who-we-are:partners'])->assertOk();
+    foreach (['English Checker', 'Photos Editor', 'Admin'] as $role) {
+        $this->actingAs(staff($role))->postJson('/site-edit/reset', ['key' => 'order:/who-we-are:partners'])->assertForbidden();
+    }
+    $this->actingAs(staff('Publisher'))->postJson('/site-edit/reset', ['key' => 'order:/who-we-are:partners'])->assertOk();
     expect(DB::table('site_contents')->count())->toBe(0);
 
     // A group that is not one of the strips, or a page that cannot be edited, is refused.
-    $this->actingAs(staff('Admin'))->postJson('/site-edit/order', ['group' => '/nowhere:partners', 'ids' => [1]])->assertJson(['ok' => false]);
+    $this->actingAs(staff('Publisher'))->postJson('/site-edit/order', ['group' => '/nowhere:partners', 'ids' => [1]])->assertJson(['ok' => false]);
     $this->postJson('/site-edit/order', ['group' => '/who-we-are:everything', 'ids' => [1]])->assertJson(['ok' => false]);
     $this->postJson('/site-edit/reset', ['key' => 'order:/who-we-are:oops'])->assertNotFound();
 });
@@ -496,4 +500,148 @@ it('draws the funders of a programme, in the order given, with and without the e
 
     expect($marked)->toContain('data-sc-group="/projects/disc:ongoing"')->toContain('data-sc-item="7"')
         ->and(strpos($marked, 'Funder 7'))->toBeLessThan(strpos($marked, 'Funder 3'));
+});
+
+/*
+ * Logos are the Publisher's alone: a partner's or funder's logo, the order of a strip of them, and the header
+ * logo, whose two versions (white over the home cover, colour everywhere else) are each a slot.
+ */
+it('lets only the Publisher change a logo, on the page and on the server', function (string $role, bool $may) {
+    $this->actingAs(staff($role));
+    $logo = '/images/logos/partner-z.svg';
+    $marked = PageText::decorate('<main><img src="'.$logo.'"><img src="/images/who-we-serve/1.jpg"></main>', [], '/who-we-are', [], false, true, $may);
+    expect(str_contains($marked, 'data-sc-s="'.$logo.'"'))->toBe($may);
+
+    $send = fn (array $fields) => $this->post('/site-edit/file', $fields + ['video' => '0', 'file' => UploadedFile::fake()->image('logo.png', 300, 300)], ['Accept' => 'application/json']);
+    $send(['key' => PageText::imageKey('*', $logo), 'src' => $logo, 'slot' => ''])->assertStatus($may ? 200 : 403);
+    $send(['slot' => 'header.logo', 'key' => '', 'src' => ''])->assertStatus($may ? 200 : 403);
+
+    $page = $this->get('/home?sc-edit=1')->getContent();
+    expect(str_contains($page, ":data-sc-slot=\"overlay ? 'header.logo_light' : 'header.logo'\""))->toBe($may);
+})->with([['Publisher', true], ['Admin', false], ['Photos Editor', false]])->skip(! extension_loaded('gd'), 'needs the GD extension');
+
+it('shows a new header logo in the header, in both versions, and on Who we are', function () {
+    $this->actingAs(staff('Publisher'));
+    foreach (['header.logo_light', 'header.logo'] as $slot) {
+        $this->post('/site-edit/file', ['slot' => $slot, 'key' => '', 'src' => '', 'video' => '0', 'file' => UploadedFile::fake()->image('logo.png', 400, 200)], ['Accept' => 'application/json'])->assertJson(['ok' => true]);
+    }
+
+    $light = SiteContent::image('header.logo_light');
+    $colour = SiteContent::image('header.logo');
+    expect($light)->toStartWith('/images/site/')->and($colour)->toStartWith('/images/site/');
+
+    $this->app['auth']->forgetGuards();
+    $home = $this->get('/home')->assertOk()->getContent();
+    // The colour one is in the script that switches them as the page scrolls (where its slashes are escaped).
+    expect($home)->toContain('src="'.$light.'"')->toContain(basename($colour))->not->toContain('hcreverse.svg');
+    $this->get('/who-we-are')->assertSee('src="'.$colour.'"', false);
+
+    $this->actingAs(staff('Admin'))->postJson('/site-edit/reset', ['key' => 'header.logo'])->assertForbidden();
+    $this->actingAs(staff('Publisher'))->postJson('/site-edit/reset', ['key' => 'header.logo'])->assertOk();
+    expect(SiteContent::image('header.logo'))->toBe('/images/logos/hc.svg');
+})->skip(! extension_loaded('gd'), 'needs the GD extension');
+
+it('lists the header logos among the Publisher\'s pictures, and nobody else\'s', function () {
+    siteEditor('Publisher')->set('page', 'header')->set('mode', 'media')->assertSee('Logo, white')->assertSee('Logo, colour');
+    siteEditor('Photos Editor')->set('page', 'header')->set('mode', 'media')->assertDontSee('Logo, white')->assertSee('Pictures &amp; films', false);
+    siteEditor('Admin')->set('page', 'header')->set('mode', 'media')->assertDontSee('Logo, colour');
+    siteEditor('Admin')->set('page', 'header')->set('mode', 'words')->assertSet('page', 'home');
+});
+
+/*
+ * An English Editor's words wait for the English check: visitors keep the words they had until the English
+ * Checker (or the Admin) approves them, on the page or in "Waiting for check".
+ */
+function propose(string $text = 'Who is coming', string $role = 'English Editor')
+{
+    return test()->actingAs($editor = staff($role))->postJson('/site-edit/text', ['where' => '/christianyouth', 'original' => 'Participants', 'text' => $text]);
+}
+
+it('keeps an English Editor\'s words aside until they are checked', function () {
+    propose()->assertOk()->assertJson(['ok' => true, 'pending' => true]);
+    $key = PageText::textKey('/christianyouth', 'Participants');
+
+    expect(DB::table('site_contents')->count())->toBe(0)
+        ->and(DB::table('site_content_proposals')->where('slot', $key)->value('value'))->toBe('Who is coming');
+
+    // Visitors, and the editor's own plain view, keep the words.
+    $this->get('/christianyouth')->assertSee('Participants')->assertDontSee('Who is coming');
+    $this->app['auth']->forgetGuards();
+    $this->get('/christianyouth')->assertDontSee('Who is coming');
+
+    // In the editor the line shows the words proposed, marked, with what visitors read.
+    $this->actingAs(staff('English Checker'))->get('/christianyouth?sc-edit=1')
+        ->assertSee('data-sc-p="1" data-sc-n="Participants">Who is coming<', false);
+});
+
+it('puts checked words on the page, and drops rejected ones', function () {
+    $key = PageText::textKey('/christianyouth', 'Participants');
+
+    propose();
+    $this->actingAs(staff('English Editor'))->postJson('/site-edit/approve', ['key' => $key])->assertForbidden();
+    $this->actingAs(staff('English Checker'))->postJson('/site-edit/approve', ['key' => $key])->assertOk()->assertJson(['ok' => true]);
+    $this->get('/christianyouth')->assertSee('Who is coming');
+    expect(DB::table('site_content_proposals')->count())->toBe(0);
+
+    propose('Who will be there');
+    $this->actingAs(staff('Admin'))->postJson('/site-edit/decline', ['key' => $key])->assertOk()->assertJson(['ok' => true]);
+    $this->get('/christianyouth')->assertSee('Who is coming')->assertDontSee('Who will be there');
+    expect(DB::table('site_content_proposals')->count())->toBe(0);
+
+    $this->postJson('/site-edit/approve', ['key' => $key])->assertJson(['ok' => false, 'message' => __('admin.refusals.proposal_gone')]);
+});
+
+it('lets an English Editor take back their own words, not another\'s, and not put live words back', function () {
+    $key = PageText::textKey('/christianyouth', 'Participants');
+
+    propose();
+    $this->actingAs(staff('English Editor'))->postJson('/site-edit/decline', ['key' => $key])->assertForbidden();
+    expect(DB::table('site_content_proposals')->count())->toBe(1);
+
+    $mine = staff('English Editor');
+    $this->actingAs($mine)->postJson('/site-edit/text', ['where' => '/christianyouth', 'original' => 'Participants', 'text' => 'Mine now'])->assertJson(['pending' => true]);
+    $this->actingAs($mine)->postJson('/site-edit/decline', ['key' => $key])->assertOk();
+    expect(DB::table('site_content_proposals')->count())->toBe(0);
+
+    $this->actingAs(staff('English Checker'))->postJson('/site-edit/text', ['where' => '/christianyouth', 'original' => 'Participants', 'text' => 'Live words']);
+    $this->actingAs($mine)->postJson('/site-edit/reset', ['key' => $key])->assertForbidden();
+    $this->get('/christianyouth')->assertSee('Live words');
+});
+
+it('settles what was waiting when the English Checker writes the line themselves', function () {
+    propose();
+    $this->actingAs(staff('English Checker'))->postJson('/site-edit/text', ['where' => '/christianyouth', 'original' => 'Participants', 'text' => 'Who joins'])->assertJson(['ok' => true]);
+
+    expect(DB::table('site_content_proposals')->count())->toBe(0);
+    $this->get('/christianyouth')->assertSee('Who joins');
+});
+
+it('lists what waits for the check in the dashboard, and approves it there', function () {
+    propose();
+
+    siteEditor('English Checker')->set('mode', 'check')
+        ->assertSee('Waiting for check')->assertSee('Who is coming')->assertSee('Approve')
+        ->call('approveEdit', PageText::textKey('/christianyouth', 'Participants'))->assertReturned(['ok' => true, 'message' => '']);
+    $this->get('/christianyouth')->assertSee('Who is coming');
+
+    siteEditor('English Checker')->set('mode', 'check')->assertSee('Nothing waiting');
+});
+
+it('shows an English Editor their own waiting words only, and counts them for the checker in the menu', function () {
+    propose('From someone else');
+    $editor = staff('English Editor');
+    $this->actingAs($editor)->postJson('/site-edit/text', ['where' => '/christianyouth', 'original' => 'Speakers', 'text' => 'My words'])->assertJson(['pending' => true]);
+
+    Livewire::actingAs($editor)->test('pages::admin.site')->set('mode', 'check')
+        ->assertSee('My words')->assertDontSee('From someone else')->assertSee('Take back')->assertDontSee('Approve');
+
+    $this->actingAs(staff('English Checker'))->get('/admin/home')->assertOk();
+    $badge = collect(Navigation::groups(staff('English Checker')))->flatMap(fn (array $g) => $g['items'])->firstWhere('label', 'Site content')['badge'];
+    expect($badge)->toBe(2);
+    expect(collect(Navigation::groups(staff('English Editor')))->flatMap(fn (array $g) => $g['items'])->firstWhere('label', 'Site content')['badge'])->toBeNull();
+});
+
+it('tells the English Editor in the editor that their changes wait for the check', function () {
+    $this->actingAs(staff('English Editor'))->get('/christianyouth?sc-edit=1')
+        ->assertSee('your changes wait for the English check')->assertSee('"propose":true', false)->assertDontSee('data-sc-i="', false);
 });

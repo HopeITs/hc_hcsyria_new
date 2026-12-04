@@ -91,6 +91,133 @@ class ManageSiteContent
      */
     public function setLine(string $where, string $original, string $text, User $by): void
     {
+        $text = $this->checkLine($where, $original, $text);
+        $key = PageText::key($where, $original);
+
+        // Writing the line straight to the page settles whatever was waiting for it.
+        $this->dropProposal($key);
+
+        if ($text === $original) {
+            $this->reset($key, $by);
+
+            return;
+        }
+
+        $this->store($key, $text, $by, 'Words changed', $original);
+    }
+
+    /**
+     * An English Editor's rewrite of one line: kept aside (site_content_proposals) until the English Checker or
+     * the Admin approves it, so visitors go on seeing the words the line has now. Proposing the words it has now
+     * takes back what was waiting.
+     *
+     * @throws AdminActionRefused
+     */
+    public function proposeLine(string $where, string $original, string $text, User $by): void
+    {
+        if (! SiteContent::proposalsReady()) {
+            throw new AdminActionRefused('proposals_missing');
+        }
+
+        $text = $this->checkLine($where, $original, $text);
+        $key = PageText::key($where, $original);
+        $now = DB::table('site_contents')->where('slot', $key)->value('value') ?? $original;
+
+        if ($text === $now) {
+            $this->withdraw($key, $by);
+
+            return;
+        }
+
+        DB::table('site_content_proposals')->upsert(
+            [['slot' => $key, 'page' => $where, 'original' => $original, 'value' => $text, 'proposed_by' => $by->getKey(), 'created_at' => now(), 'updated_at' => now()]],
+            ['slot'],
+            ['value', 'proposed_by', 'updated_at'],
+        );
+
+        $this->log->record($by, WriteActivityLog::SITE, $this->logId($key), "Words sent for the English check: $key", $now, $text);
+    }
+
+    /**
+     * The words waiting for a line go on the page, as the approver's own change.
+     *
+     * @throws AdminActionRefused when nothing is waiting for that line
+     */
+    public function approve(string $key, User $by): void
+    {
+        $row = $this->proposal($key);
+        $this->setLine($row['page'], $row['original'], $row['value'], $by);
+        $this->log->record($by, WriteActivityLog::SITE, $this->logId($key), "English check approved: $key", null, $row['value']);
+    }
+
+    /**
+     * The words waiting for a line are dropped; the page keeps its words.
+     *
+     * @throws AdminActionRefused when nothing is waiting for that line
+     */
+    public function decline(string $key, User $by): void
+    {
+        $row = $this->proposal($key);
+        $this->dropProposal($key);
+        $this->log->record($by, WriteActivityLog::SITE, $this->logId($key), "English check rejected: $key", $row['value']);
+    }
+
+    /** The English Editor takes back what they sent. Nothing to do when nothing is waiting. */
+    public function withdraw(string $key, User $by): void
+    {
+        if (! SiteContent::proposalsReady() || DB::table('site_content_proposals')->where('slot', $key)->doesntExist()) {
+            return;
+        }
+
+        $value = DB::table('site_content_proposals')->where('slot', $key)->value('value');
+        $this->dropProposal($key);
+        $this->log->record($by, WriteActivityLog::SITE, $this->logId($key), "Taken back from the English check: $key", (string) $value);
+    }
+
+    /** Who proposed the words waiting for a line, or null when nothing waits. */
+    public function proposer(string $key): ?int
+    {
+        if (! SiteContent::proposalsReady()) {
+            return null;
+        }
+
+        $by = DB::table('site_content_proposals')->where('slot', $key)->value('proposed_by');
+
+        return $by === null ? null : (int) $by;
+    }
+
+    /**
+     * @return array{page: string, original: string, value: string}
+     *
+     * @throws AdminActionRefused
+     */
+    private function proposal(string $key): array
+    {
+        $row = SiteContent::proposalsReady() ? DB::table('site_content_proposals')->where('slot', $key)->first(['page', 'original', 'value']) : null;
+
+        if ($row === null) {
+            throw new AdminActionRefused('proposal_gone');
+        }
+
+        $row = (array) $row;
+
+        return ['page' => (string) $row['page'], 'original' => (string) $row['original'], 'value' => (string) $row['value']];
+    }
+
+    private function dropProposal(string $key): void
+    {
+        if (SiteContent::proposalsReady()) {
+            DB::table('site_content_proposals')->where('slot', $key)->delete();
+        }
+    }
+
+    /**
+     * The new words of a line, tidied, once its page and its words are known.
+     *
+     * @throws AdminActionRefused
+     */
+    private function checkLine(string $where, string $original, string $text): string
+    {
         $text = trim(str_replace(["\r\n", "\r"], "\n", $text));
         $known = $where === '*' || collect((array) config('site_content.pages'))->contains(fn (array $page): bool => $page['url'] === $where);
 
@@ -102,15 +229,7 @@ class ManageSiteContent
             throw new AdminActionRefused('text_rejected', ['max' => self::MAX_TEXT]);
         }
 
-        $key = PageText::key($where, $original);
-
-        if ($text === $original) {
-            $this->reset($key, $by);
-
-            return;
-        }
-
-        $this->store($key, $text, $by, 'Words changed', $original);
+        return $text;
     }
 
     /**
