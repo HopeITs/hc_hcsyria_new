@@ -12,11 +12,16 @@ final class SafeHtml
 {
     private const TAGS = ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'ul', 'ol', 'li'];
 
-    public static function text(?string $html): string
+    /**
+     * @param  list<string>  $also  further tags this text may keep, such as the
+     *                              `small` of the team positions
+     */
+    public static function text(?string $html, array $also = []): string
     {
-        $allowed = '<'.implode('><', self::TAGS).'>';
+        $tags = [...self::TAGS, ...$also];
+        $allowed = '<'.implode('><', $tags).'>';
         $clean = strip_tags((string) $html, $allowed);
 
-        return preg_replace('/<('.implode('|', self::TAGS).')\b[^>]*>/i', '<$1>', $clean) ?? '';
+        return preg_replace('/<('.implode('|', $tags).')\b[^>]*>/i', '<$1>', $clean) ?? '';
     }
 }

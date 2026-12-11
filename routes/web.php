@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\ServeMedia;
+use App\Http\Controllers\ShowDiscContacts;
+use App\Http\Controllers\ShowTeamCard;
 use App\Http\Controllers\SiteEditController;
 use Illuminate\Support\Facades\Route;
 
@@ -45,6 +47,23 @@ Route::livewire('/our-news/{id}-{city}-{date}', 'pages::news-article')
     ->where('city', '[A-Za-z0-9-]+')
     ->where('date', '[0-9]{8}')
     ->name('new.public.article');
+
+// The pages printed QR codes open. No page links to them; business cards and posters do.
+// A person's card: {id} is their e-mail name; each address searches its own team, as legacy did.
+foreach ([
+    '/team/{id}' => ['hope', 'homs'],
+    '/homs/hope/team/{id}' => ['hope_h'],
+    '/damascus/hope/team/{id}' => ['hope_d'],
+    '/latakia/hope/team/{id}' => ['hope_l'],
+    '/projects/study-zone/team/{id}' => ['study'],
+    '/projects/disc/team/{id}' => ['disc'],
+    '/projects/childrenuni/team/{id}' => ['children'],
+    '/projects/leap/team/{id}' => ['leap'],
+] as $uri => $groups) {
+    Route::get($uri, ShowTeamCard::class)->defaults('groups', $groups);
+}
+
+Route::get('/qr/disc', ShowDiscContacts::class)->name('public.info-disc');
 
 // The sign-in page. Fortify's POST /login (config/fortify.php: views off) takes the form; a signed-in account is sent on.
 Route::view('/login', 'auth.login')->middleware('guest')->name('login');
