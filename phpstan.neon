@@ -12,6 +12,13 @@ parameters:
     # Same level as the Tracking app.
     level: 7
 
+    # Larastan learns each model's columns from the migrations. The models use the
+    # table names the cutover gives (roots_of_hope, initiative_contents, ...), so it
+    # reads the cutover's migrations after the captured legacy schema.
+    databaseMigrationsPath:
+        - database/migrations
+        - database/cutover
+
     # The admin reads rows from the query builder (plain objects whose columns the
     # queries name), and its Livewire traits are used by the SFC pages under
     # resources/views, which PHPStan does not scan. Those are covered by

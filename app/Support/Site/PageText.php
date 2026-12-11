@@ -219,9 +219,9 @@ final class PageText
                     $new = $line($text, $wide > 0);
 
                     if ($new !== null && ($raw || $new !== $text)) {
-                        preg_match('/^\s*/u', $token, $lead);
-                        preg_match('/\s*$/u', $token, $trail);
-                        $token = $lead[0].($raw ? $new : htmlspecialchars($new, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false)).$trail[0];
+                        $lead = preg_match('/^\s*/u', $token, $space) === 1 ? $space[0] : '';
+                        $trail = preg_match('/\s*$/u', $token, $space) === 1 ? $space[0] : '';
+                        $token = $lead.($raw ? $new : htmlspecialchars($new, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false)).$trail;
                     }
                 }
             } elseif (preg_match('~^</([a-zA-Z0-9:_-]+)~', $token, $close) === 1) {

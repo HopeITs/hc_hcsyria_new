@@ -5,14 +5,13 @@ companion of `docs/upgrade-plan.md` (which covers the public pages): what is
 decided, what is built, how it is built, and what is left.
 
 Status as of **2026-12-11**. Every planned section is built; what is left is in
-section 7. 744 Pest tests: on a cutover copy of the data (`hcsyria_new_db`) 737
+section 7. 745 Pest tests: on a cutover copy of the data (`hcsyria_new_db`) 738
 pass, 3 are skipped (one needs GD missing; two find no activity with exactly
 one photo, or no story, in the data) and the 4 of
 `MigrationGuardTest` fail, because the guard only refuses `hcsyria_db` itself
-(section 6, Cautions). Pint clean. Larastan level 7 reports 65 errors in 14
-files, almost all "undefined property" on models (the `Save*` and
-`DeleteMagazine` actions, `MemberProjectQuery`, the presenters, `SitePageScan`,
-...), none in what changed on 2026-12-11: to clear.
+(section 6, Cautions). Pint clean. Larastan level 7 clean: it reads
+`database/cutover` after `database/migrations` (`phpstan.neon`), so it knows the
+models' columns under the cutover's table names.
 
 ---
 
@@ -298,6 +297,10 @@ npm run build                                # tests read the Vite manifest
   uses the cutover's table names, so that is a cutover copy with the real data
   (`hcsyria_new_db`); a near-empty copy fails hundreds of tests on missing rows.
   `MigrationGuardTest` expects `hcsyria_db` itself and fails against a copy.
+- Larastan learns the models' columns from the migrations, including
+  `database/cutover`. Write a cutover rename or table change with literal names
+  (`Schema::rename('old', 'new')`), not in a loop over a list, or it cannot follow
+  it; `CutoverRenamesTest` keeps the rename migration's two lists the same.
 - `DB_CONNECTION` must match the server: `mysql` for MySQL (the local XAMPP runs
   MySQL 8.4), `mariadb` for MariaDB. Since Laravel 13.46 the `mariadb` driver reads
   columns through `information_schema.check_constraints.table_name`, which MySQL
@@ -321,7 +324,6 @@ npm run build                                # tests read the Vite manifest
 3. `impeccable` audit pass over the finished admin; accessibility check; Arabic
    direction if staff need it (the Tracking theme supports it, the admin does not
    yet).
-4. Clear Larastan's 65 errors (see the status at the top) so level 7 is clean again.
 
 ---
 
