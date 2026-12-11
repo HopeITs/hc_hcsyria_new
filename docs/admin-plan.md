@@ -4,8 +4,15 @@ The staff dashboard under `/admin`, rebuilt on the TALL stack. This is the admin
 companion of `docs/upgrade-plan.md` (which covers the public pages): what is
 decided, what is built, how it is built, and what is left.
 
-Status as of **2026-10-19**. 564 Pest tests (3 skipped without the GD extension), Larastan level 7
-clean, Pint clean.
+Status as of **2026-12-11**. Every planned section is built; what is left is in
+section 7. 744 Pest tests: on a cutover copy of the data (`hcsyria_new_db`) 737
+pass, 3 are skipped (one needs GD missing; two find no activity with exactly
+one photo, or no story, in the data) and the 4 of
+`MigrationGuardTest` fail, because the guard only refuses `hcsyria_db` itself
+(section 6, Cautions). Pint clean. Larastan level 7 reports 65 errors in 14
+files, almost all "undefined property" on models (the `Save*` and
+`DeleteMagazine` actions, `MemberProjectQuery`, the presenters, `SitePageScan`,
+...), none in what changed on 2026-12-11: to clear.
 
 ---
 
@@ -31,7 +38,8 @@ section:
 | Section | Legacy routes | Status | Branch it was built on |
 |---|---:|---|---|
 | Shell, sign-in landing, Ctrl K, alerts, dark mode | — | **Done** | `admin-dashboard-and-micro-projects` |
-| Dashboard `/admin/home` | 1 | **Done** (city breakdown, work queue; stat tiles dropped 2026-10-19) | same |
+| Dashboard `/admin/home` | 1 | **Done**, redesigned 2026-11-10: the person's work queue first (with the actions menu on each micro project), attention tiles, a queue each for initiatives, successes, newsletter items and Roots of Hope, an activity feed, a column chart, a focus band and a rank list by city | `admin-dashboard-and-micro-projects`, then the redesign |
+| Reports `/admin/reports` | — | **Done**, new to the rebuild: money, people and time by city, donor, category and age, filtered by city and funding year, each table with a CSV download; the projects list and the subscribers list download as CSV too. Admin and Publisher (subscribers: Admin only) | `admin-dashboard-statistics-and-reports` |
 | Micro projects: list, show, create, edit, state moves, delete | 21 + 5 | **Done** | same |
 | Micro projects: photos (upload, reorder, remove) | in the above | **Done** | `admin-micro-project-photos` |
 | Initiatives: list, show, create, edit, state moves, delete | 35 | **Done** | `admin-initiatives` |
@@ -44,7 +52,7 @@ section:
 | Study Zone students and entries (registration, visits, statistics) | 11 + 3 | **Not planned** (decided 2026-12-11) | — |
 | DISC, Study Zone and Children University statistics pages | in the programme routes | **Not planned** (decided 2026-12-11) | — |
 | Roots of Hope (editions of the magazine) | 8 | **Done** | `admin-roots-of-hope` |
-| Site content (`/admin/site`): edit the real public page in place — click any text to type over it, click any picture to replace it; also a pictures-and-films list (slots in `config/site_content.php`) and a words list. Every page, however its copy is written | — | **Done.** Words are Admin's and English Checker's; pictures, logos and films are Admin's, Publisher's and Photos Editor's; a file can be dropped on any picture or logo, and a logo is swapped for the whole site; partner and funder logos are dragged into a new order on the page | `site-content-visual-editor`, then `edit-site-content-from-public-pages`: the same editor on the public site itself for a signed-in account that may change it (an "Edit this page" button) |
+| Site content (`/admin/site`): edit the real public page in place — click any text to type over it, click any picture to replace it; also a pictures-and-films list (slots in `config/site_content.php`) and a words list. Every page, however its copy is written | — | **Done.** Words are Admin's and English Checker's, and show at once; the English Editor's changes wait in "Waiting for check" (counted on the sidebar) until the Checker or the Admin approves them, on the page or in the list. Pictures and films are Admin's, Publisher's and Photos Editor's; logos (the organisation's, partners', funders' and their order) are the Publisher's alone (2026-12-04). A file can be dropped on any picture or logo, a logo is swapped for the whole site, and partner and funder logos are dragged into a new order on the page. Pictures a script sets (the header logo, LEAP's aspects, the programme showcase) are not offered | `site-content-visual-editor`, then `edit-site-content-from-public-pages`: the same editor on the public site itself for a signed-in account that may change it (an "Edit this page" button) |
 | Our Team | 7 | **Not planned** (decided 2026-12-11) | — |
 | Cover photos | 6 | **Not planned** (decided 2026-12-11) | — |
 | Page content (`content`) | 10 | **Not planned** (decided 2026-12-11) | — |
@@ -52,7 +60,7 @@ section:
 | Activity log and notifications (the bell) | 2 | **Done** | `admin-activity-log` |
 | French translation screens | ~30 | **Not planned** (the French site is out of scope) | — |
 
-Every branch is merged into `main`; `main` is pushed (2026-10-19).
+Every branch is merged into `main`; `main` is pushed to GitHub (`HopeITs/hc_hcsyria_new`, 2026-12-11).
 
 ### What a "done" section means
 
@@ -82,8 +90,13 @@ server all ask it.
 | Publish, hide | ✓ | ✓ | | | | |
 | Mark English checked | ✓ | | | ✓ | | |
 | Manage photos | ✓ | ✓ | | | ✓ | |
-| See newsletter subscribers | ✓ | | | | | |
-| Remove a subscriber | ✓ | | | | | |
+| See, export and remove newsletter subscribers | ✓ | | | | | |
+| See reports and funding figures | ✓ | ✓ | | | | |
+| Open Site content | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| Change the words of the public pages | ✓ | | waits for the check | ✓ | | |
+| Change the pictures and films | ✓ | ✓ | | | ✓ | |
+| Change the logos and their order | | ✓ | | | | |
+| Users, roles and the activity log | ✓ | | | | | |
 
 (French Editor can only view; the French screens are not planned.)
 
@@ -216,12 +229,14 @@ shows what nobody has marked as seen, not the viewer's own changes, refreshes ev
 seconds and "Mark all as seen" is shared by every Admin, as in legacy. It is for the
 Admin only (legacy showed it to the same people).
 
-**Dashboard queues** — under the micro projects' queue, one panel each for
-initiatives, successes and newsletter items, on the same tab by role (waiting to be
-published for those who publish, the English check for those who check it, the latest
-items for everyone else), only for sections the account may open. Rows and the panel
-link to the item and to the list on that tab; the action buttons stay on the lists,
-because they belong to the page that manages each kind.
+**Dashboard queues** — the micro projects' queue comes first, on the tab of the
+person's role (waiting to be published for those who publish, the English check for
+those who check it, projects without photos for the Photos Editor, the latest for
+everyone else), each row with the actions menu and what it still needs to go online.
+Under it one panel each for initiatives, successes, newsletter items and Roots of
+Hope, on the same tab, only for sections the account may open; their rows link to
+the item and the list on that tab, and the action buttons stay on those pages. This
+is what legacy's home page was for the Publisher and the English Checker.
 
 **Roots of Hope** — `ContentKind::Roots` (address `/admin/roots`, log category 11):
 a title and the flipbook link (both required, within the columns' real limits of 50
@@ -267,19 +282,26 @@ are not listed, opened or changed.
 7. Look at it in the browser on the real data (read-only), then commit.
 8. Merge into `main` locally. **Push only when asked.**
 
-Commands (PHP needs the GD extension; the local XAMPP has it commented out):
+Commands (PHP needs the GD extension; the local XAMPP loads it):
 
 ```bash
-php -d extension=gd vendor/bin/pest          # the suite, with the picture tests
-vendor/bin/phpstan analyse --memory-limit=1G
+vendor/bin/pest                              # the suite, with the picture tests
+vendor/bin/phpstan analyse --memory-limit=2G
 vendor/bin/pint
 npm run build                                # tests read the Vite manifest
 ```
 
 ### Cautions
 
-- Feature tests read the **real `hcsyria_db`** inside a rolled-back transaction;
-  they never use `RefreshDatabase`, and files go to a temporary folder.
+- Feature tests read the database `.env` names inside a rolled-back transaction;
+  they never use `RefreshDatabase`, and files go to a temporary folder. The code
+  uses the cutover's table names, so that is a cutover copy with the real data
+  (`hcsyria_new_db`); a near-empty copy fails hundreds of tests on missing rows.
+  `MigrationGuardTest` expects `hcsyria_db` itself and fails against a copy.
+- `DB_CONNECTION` must match the server: `mysql` for MySQL (the local XAMPP runs
+  MySQL 8.4), `mariadb` for MariaDB. Since Laravel 13.46 the `mariadb` driver reads
+  columns through `information_schema.check_constraints.table_name`, which MySQL
+  lacks, and the Site content pages fail.
 - Looking at a page in the browser needs a signed-in account; use a temporary one
   and delete it afterwards. Do not save through the browser against `hcsyria_db`.
 - `.env` must set `MEDIA_ROOT`; the server needs the **GD** extension for any
@@ -299,15 +321,25 @@ npm run build                                # tests read the Vite manifest
 3. `impeccable` audit pass over the finished admin; accessibility check; Arabic
    direction if staff need it (the Tracking theme supports it, the admin does not
    yet).
+4. Clear Larastan's 65 errors (see the status at the top) so level 7 is clean again.
 
 ---
 
 ## 8. Decisions and open questions
 
 **Open**
-- Production needs `MEDIA_ROOT` and an upload limit that fits 8 MB pictures
-  (`upload_max_filesize`, `post_max_size`), set once the server is known. The GD
-  extension is required in `composer.json` (2026-12-11).
+- Production needs, once the server is known:
+  - `MEDIA_ROOT` in `.env`: the folder that holds `images/`, `files/` and `video/`
+    (legacy's uploads, about 11 GB, copied over at cutover), outside `public/`.
+    Left empty it is `storage/app/public`.
+  - Upload limits that fit what the dashboard accepts: pictures 8 MB each (up to
+    20 in one upload), a Roots of Hope cover 10 MB, a newsletter PDF 20 MB, a
+    Roots of Hope PDF 50 MB, a Site content film 60 MB (Livewire takes up to 64 MB
+    a file). So `upload_max_filesize = 64M` and `post_max_size` above the largest
+    request (`200M` covers 20 pictures at once), the web server's own body limit
+    (nginx `client_max_body_size`) as high, and `max_execution_time` /
+    `max_input_time` long enough for a slow connection.
+  - The GD extension (required in `composer.json` since 2026-12-11).
 
 **Decided**
 - 2026-10-09: the admin is redesigned, with every legacy action kept.
