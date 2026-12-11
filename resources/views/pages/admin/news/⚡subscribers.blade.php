@@ -82,8 +82,8 @@ new #[Layout('layouts::admin', ['title' => 'Newsletter subscribers'])] class ext
                         @foreach ($subscribers as $subscriber)
                             <tr wire:key="subscriber-{{ $subscriber->id }}" style="cursor: default">
                                 <td class="nm">{{ $subscriber->mail }}</td>
-                                <td><x-admin.status-pill :tone="$subscriber->active ? 'good' : 'grey'" :label="$subscriber->active ? 'Active' : 'Inactive'" /></td>
-                                <td class="hide-m tnum">{{ \Illuminate\Support\Carbon::parse($subscriber->created_at)->format('j M Y') }}</td>
+                                <td data-label="Status"><x-admin.status-pill :tone="$subscriber->active ? 'good' : 'grey'" :label="$subscriber->active ? 'Active' : 'Inactive'" /></td>
+                                <td class="hide-m tnum" data-label="Subscribed">{{ \Illuminate\Support\Carbon::parse($subscriber->created_at)->format('j M Y') }}</td>
                                 <td class="acell">
                                     @if ($canDelete)
                                         <div class="acts"><button type="button" class="btn btn-g s" aria-label="Remove {{ $subscriber->mail }}"

@@ -143,9 +143,9 @@ new #[Layout('layouts::admin', ['title' => 'Users'])] class extends Component
                                     <div class="nm">{{ $user->name }}@if ($user->id === $me) <span class="muted">(you)</span>@endif</div>
                                     <div class="muted" style="font-size: 12px">{{ $user->email }}</div>
                                 </td>
-                                <td>{{ $user->roles ?: '—' }}</td>
+                                <td data-label="Roles">{{ $user->roles ?: '—' }}</td>
                                 <td class="hide-s hide-m">{{ $user->places ?: 'All cities' }}</td>
-                                <td><x-admin.status-pill :tone="$user->active ? 'good' : 'grey'" :label="$user->active ? 'Active' : 'Inactive'" /></td>
+                                <td data-label="Status"><x-admin.status-pill :tone="$user->active ? 'good' : 'grey'" :label="$user->active ? 'Active' : 'Inactive'" /></td>
                                 <td class="acell">
                                     <div class="acts">
                                         <a href="{{ route('admin.users.edit', $user->id) }}" wire:navigate class="btn btn-o s"><x-admin.icon name="edit" />Edit</a>
