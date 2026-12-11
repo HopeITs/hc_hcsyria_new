@@ -305,11 +305,6 @@ npm run build                                # tests read the Vite manifest
 ## 8. Decisions and open questions
 
 **Open**
-- Which role should edit tags, editions and testimonies: today the English Editor
-  and the Admin (create and rename), the Admin (delete), the Publisher and the
-  Admin (put an edition online).
-- Whether Homework Room data should be hidden from the public site as well; this
-  plan only keeps it out of the dashboard.
 - Production needs `MEDIA_ROOT` and an upload limit that fits 8 MB pictures
   (`upload_max_filesize`, `post_max_size`), set once the server is known. The GD
   extension is required in `composer.json` (2026-12-11).
@@ -328,6 +323,10 @@ npm run build                                # tests read the Vite manifest
   content lists and pages, read-only beyond their own actions. Their dashboard
   still puts their queue first (waiting to be published / for the English
   check), as legacy's home page did, and the Viewer already sees every list.
+- 2026-12-11: tags, editions and testimonies keep their roles as they are (English
+  Editor and Admin create and rename, Admin deletes, Publisher and Admin put an
+  edition online). Homework Room stays out of the dashboard; whatever of it the
+  public site shows today stays as it is.
 
 ---
 
