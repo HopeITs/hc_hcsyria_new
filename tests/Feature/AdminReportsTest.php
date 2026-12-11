@@ -131,7 +131,8 @@ it('exports the projects list with the page\'s filters, and the subscribers to t
 
     DB::table('newsletter_subscribers')->insert(['mail' => 'zqa-csv@example.test', 'active' => 1, 'token' => 'x']);
 
-    $list = $this->actingAs(staff('Publisher'))->get('/admin/news/subscribers.csv?search=zqa-csv')->assertOk()->streamedContent();
+    $list = $this->actingAs(staff('Admin'))->get('/admin/news/subscribers.csv?search=zqa-csv')->assertOk()->streamedContent();
     expect($list)->toStartWith("\xEF\xBB\xBFAddress,Status,Subscribed\n")->toContain('zqa-csv@example.test,Active,');
+    $this->actingAs(staff('Publisher'))->get('/admin/news/subscribers.csv')->assertForbidden();
     $this->actingAs(staff('Viewer'))->get('/admin/news/subscribers.csv')->assertForbidden();
 });

@@ -14,8 +14,9 @@ namespace App\Enums;
  *  - Publish: Admin or Publisher, and only once the English text is checked.
  *  - English check: Admin or English Checker (legacy home page).
  *  - Photos: Admin or Photos Editor; Publisher too, as on the legacy home page.
- *  - Subscribers (their addresses are personal data): Admin and Publisher, who send the
- *    newsletter, may see the list; only the Admin removes an address.
+ *  - Subscribers (their addresses are personal data): only the Admin sees the list, exports it
+ *    and removes an address (decided 2026-12-11; the Publisher saw it before). The dashboard's
+ *    counts of them are not addresses and stay with the reports.
  *  - Reports (money raised, beneficiaries, CSV exports): Admin and Publisher; funding figures are
  *    sensitive, so other roles see only the work queues.
  *  - Site content (the pictures, logos, films and words of the public pages, new to the rebuild):
@@ -60,8 +61,7 @@ enum AdminCapability: string
             self::Publish, self::Hide => ['Admin', 'Publisher'],
             self::CheckEnglish => ['Admin', 'English Checker'],
             self::ManagePhotos => ['Admin', 'Photos Editor', 'Publisher'],
-            self::ViewSubscribers => ['Admin', 'Publisher'],
-            self::DeleteSubscribers, self::ManageUsers, self::ViewLog => ['Admin'],
+            self::ViewSubscribers, self::DeleteSubscribers, self::ManageUsers, self::ViewLog => ['Admin'],
             self::ViewReports => ['Admin', 'Publisher'],
             self::ManageSite => ['Admin', 'Publisher', 'Photos Editor', 'English Checker', 'English Editor'],
             self::EditSiteWords => ['Admin', 'English Checker'],

@@ -41,13 +41,13 @@ section:
 | Newsletter: thumbnail, Important and Pinned pictures, status, gallery | in the above | **Done** | `admin-newsletter-pictures` |
 | Newsletter: tags, editions, subscribers | in the above | **Done** | `admin-newsletter-tags-subscribers-editions` |
 | Programme initiatives: Study Zone, DISC, School to School, Children University, LEAP (their initiative screens, images, testimonies) | 27 + 25 + 15 + 15 + 15 | **Done**, inside Initiatives: one list and one form for every programme | `admin-programme-initiatives` |
-| Study Zone students and entries (registration, visits, statistics) | 11 + 3 | **To do** — personal data, needs decisions first (section 8) | — |
-| DISC, Study Zone and Children University statistics pages | in the programme routes | To do | — |
+| Study Zone students and entries (registration, visits, statistics) | 11 + 3 | **Not planned** (decided 2026-12-11) | — |
+| DISC, Study Zone and Children University statistics pages | in the programme routes | **Not planned** (decided 2026-12-11) | — |
 | Roots of Hope (editions of the magazine) | 8 | **Done** | `admin-roots-of-hope` |
 | Site content (`/admin/site`): edit the real public page in place — click any text to type over it, click any picture to replace it; also a pictures-and-films list (slots in `config/site_content.php`) and a words list. Every page, however its copy is written | — | **Done.** Words are Admin's and English Checker's; pictures, logos and films are Admin's, Publisher's and Photos Editor's; a file can be dropped on any picture or logo, and a logo is swapped for the whole site; partner and funder logos are dragged into a new order on the page | `site-content-visual-editor`, then `edit-site-content-from-public-pages`: the same editor on the public site itself for a signed-in account that may change it (an "Edit this page" button) |
-| Our Team | 7 | To do | — |
-| Cover photos | 6 | To do | — |
-| Page content (`content`) | 10 | To do | — |
+| Our Team | 7 | **Not planned** (decided 2026-12-11) | — |
+| Cover photos | 6 | **Not planned** (decided 2026-12-11) | — |
+| Page content (`content`) | 10 | **Not planned** (decided 2026-12-11) | — |
 | Users, roles, places | 5 + 3 | **Done** (page permissions and Study Zone centres not carried over, see below) | `admin-users-roles-places` |
 | Activity log and notifications (the bell) | 2 | **Done** | `admin-activity-log` |
 | French translation screens | ~30 | **Not planned** (the French site is out of scope) | — |
@@ -82,7 +82,7 @@ server all ask it.
 | Publish, hide | ✓ | ✓ | | | | |
 | Mark English checked | ✓ | | | ✓ | | |
 | Manage photos | ✓ | ✓ | | | ✓ | |
-| See newsletter subscribers | ✓ | ✓ | | | | |
+| See newsletter subscribers | ✓ | | | | | |
 | Remove a subscriber | ✓ | | | | | |
 
 (French Editor can only view; the French screens are not planned.)
@@ -205,8 +205,7 @@ of the role; an account that has made changes is never deleted (the log and the
 database keep it: deactivate instead); every change is logged under category 12,
 never with the password. **Not carried over:** the page `permissions` and Study Zone
 `users_centers` an account holds in legacy. The dashboard decides by role, so nothing
-reads them; the rows are left untouched on edit and delete (needs sign-off if the
-Study Zone students module wants per-centre access).
+reads them; the rows are left untouched on edit and delete.
 
 **Activity log** (`/admin/log`, Admin only) — tabs group legacy's categories (the
 newsletter's tags, editions and subscribers are with the news; Users, Cover photos
@@ -244,8 +243,9 @@ search.
 - At least one tag is needed (kept); tags typed into the form are created, and a
   name differing only in capitals is the same tag.
 - The attached PDF is stored under a safe name that cannot replace another file.
-- Subscribers are personal data: only the Admin and the Publisher see the list,
-  only the Admin removes an address, and the log never holds the address.
+- Subscribers are personal data: only the Admin sees, exports and removes them
+  (2026-12-11; the Publisher saw the list before), and the log never holds the
+  address.
 
 **Homework Room** is not part of the dashboard at all (decided 2026-10-19): not a
 category of successes, initiatives or testimonies, and its stories and initiatives
@@ -291,16 +291,12 @@ npm run build                                # tests read the Vite manifest
 
 ## 7. What is left, in order
 
-1. **Study Zone students and entries**, and the statistics pages of the
-   programmes. This is the largest remaining module and holds personal data
-   (national numbers, e-mail, visits); decide first who may see and edit it, and
-   whether national numbers are shown at all.
-2. **Our Team**.
-3. **Cover photos** and **Page content**.
-7. **Newsletter**: sending (legacy `sendEmail`, `sendEmailAll`) — not built on
+1. **Newsletter**: sending (legacy `sendEmail`, `sendEmailAll`) — not built on
    purpose, it sends mail to real people.
-8. **Not planned**: the French translation screens.
-9. `impeccable` audit pass over the finished admin; accessibility check; Arabic
+2. **Not planned**: the French translation screens; and, decided 2026-12-11, the
+   Study Zone students and entries, the programmes' statistics pages, Our Team,
+   Cover photos and Page content. Do not start them.
+3. `impeccable` audit pass over the finished admin; accessibility check; Arabic
    direction if staff need it (the Tracking theme supports it, the admin does not
    yet).
 
@@ -311,14 +307,10 @@ npm run build                                # tests read the Vite manifest
 **Needs sign-off (changes what staff can do, or how)**
 - Publisher and English Checker can open the content lists and pages.
 - Publishing a micro project also needs a photo and a donor.
-- Who sees newsletter subscribers (Admin and Publisher) and who removes one
-  (Admin).
 - Saving a change to an online newsletter item takes it back to pending (kept from
   legacy; say if it should stay).
 
 **Open**
-- Study Zone students: who may see them, whether national numbers are shown or only
-  checked for duplicates, and whether the visit log is kept as it is.
 - Which role should edit tags, editions and testimonies: today the English Editor
   and the Admin (create and rename), the Admin (delete), the Publisher and the
   Admin (put an edition online).
@@ -332,6 +324,10 @@ npm run build                                # tests read the Vite manifest
 - 2026-10-09: the admin is redesigned, with every legacy action kept.
 - 2026-10-19: Tracking's design; no two-factor sign-in; sign-in lands on
   `/admin/home`; Homework Room is excluded; `main` pushed to GitLab.
+- 2026-12-11: only the Admin sees, exports and removes newsletter subscribers
+  (the Publisher no longer does; the dashboard's subscriber counts stay with the
+  reports). Not built: the Study Zone students and entries, the programmes'
+  statistics pages, Our Team, Cover photos and Page content.
 
 ---
 
