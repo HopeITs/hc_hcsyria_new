@@ -283,7 +283,9 @@ npm run build                                # tests read the Vite manifest
 - Looking at a page in the browser needs a signed-in account; use a temporary one
   and delete it afterwards. Do not save through the browser against `hcsyria_db`.
 - `.env` must set `MEDIA_ROOT`; the server needs the **GD** extension for any
-  picture upload (declare `ext-gd` in production, see section 8).
+  picture upload. `composer.json` requires `ext-gd` (2026-12-11), so
+  `composer install` refuses a PHP without it (the runtime platform check is
+  php-only, so a server whose PHP loses GD later still starts).
 
 ---
 
@@ -322,9 +324,9 @@ npm run build                                # tests read the Vite manifest
   Admin (put an edition online).
 - Whether Homework Room data should be hidden from the public site as well; this
   plan only keeps it out of the dashboard.
-- Production needs `MEDIA_ROOT`, the GD extension and an upload limit that fits
-  8 MB pictures (`upload_max_filesize`, `post_max_size`); add `ext-gd` to
-  `composer.json` when the server is known.
+- Production needs `MEDIA_ROOT` and an upload limit that fits 8 MB pictures
+  (`upload_max_filesize`, `post_max_size`), set once the server is known. The GD
+  extension is required in `composer.json` (2026-12-11).
 
 **Decided**
 - 2026-10-09: the admin is redesigned, with every legacy action kept.
