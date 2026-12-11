@@ -90,8 +90,8 @@ server all ask it.
 - **Cities.** A project's city must be among the cities the account is limited to
   (`users_places`); an empty list or the place "All" means every city. Only micro
   projects belong to a city.
-- **Two things differ from legacy** (needs sign-off, see section 8): Publisher and
-  English Checker can open the content (legacy gave them only a home page), and
+- **Two things differ from legacy** (signed off 2026-12-11, see section 8): Publisher
+  and English Checker can open the content (legacy gave them only a home page), and
   publishing needs more than the English check for a micro project (a photo and a
   donor).
 - Every action asks the policy again on the server; a hidden button is a
@@ -304,12 +304,6 @@ npm run build                                # tests read the Vite manifest
 
 ## 8. Decisions and open questions
 
-**Needs sign-off (changes what staff can do, or how)**
-- Publisher and English Checker can open the content lists and pages.
-- Publishing a micro project also needs a photo and a donor.
-- Saving a change to an online newsletter item takes it back to pending (kept from
-  legacy; say if it should stay).
-
 **Open**
 - Which role should edit tags, editions and testimonies: today the English Editor
   and the Admin (create and rename), the Admin (delete), the Publisher and the
@@ -328,6 +322,12 @@ npm run build                                # tests read the Vite manifest
   (the Publisher no longer does; the dashboard's subscriber counts stay with the
   reports). Not built: the Study Zone students and entries, the programmes'
   statistics pages, Our Team, Cover photos and Page content.
+- 2026-12-11, signed off: publishing a micro project needs a photo and a donor as
+  well as the English check; saving a change to an online newsletter item takes
+  it back to pending, as in legacy; Publisher and English Checker can open the
+  content lists and pages, read-only beyond their own actions. Their dashboard
+  still puts their queue first (waiting to be published / for the English
+  check), as legacy's home page did, and the Viewer already sees every list.
 
 ---
 
