@@ -45,8 +45,8 @@ return new class extends Migration
         'childrenspecializations',
         'disc_course_type',
         'searchtype',
-        'info_disc',
         'youthprofiles',
+        // Not info_disc: the DISC centres' contact page, /qr/disc, reads it.
     ];
 
     public function up(): void

@@ -1,0 +1,148 @@
+/*
+ * /qr/disc. Legacy info-disc.blade.php's own <style> and the Bootstrap 5.0.2
+ * rules the page used (d-flex, min-vh-100, px-3 py-4, mb-4, gap-2, h3/h5,
+ * the system font of its body), as the running page computes them at 375,
+ * 768, 1440 and 1920px.
+ */
+@layer components {
+    .disc-contacts {
+        margin: 0;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Liberation Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+        font-size: 1rem;
+        line-height: 1.5;
+        color: #212529;
+    }
+
+    /* The blue picture, stretched to the window, with DISC's orange band at its foot */
+    .disc-contacts__page {
+        display: flex;
+        justify-content: center;
+        position: relative;
+        width: 100%;
+        min-height: 100vh;
+        padding: 1.5rem 1rem;
+        background: url('/images/link/background.png') center / 100% 100% no-repeat;
+    }
+
+    .disc-contacts__column {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        max-width: 900px;
+    }
+
+    .disc-contacts__head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        text-align: center;
+
+        @media (width >= 768px) {
+            text-align: start;
+        }
+    }
+
+    .disc-contacts__logo {
+        width: 30%;
+        max-width: 200px;
+        height: auto;
+
+        @media (width >= 576px) {
+            width: 40%;
+        }
+
+        @media (width >= 768px) {
+            width: 30%;
+        }
+
+        @media (width >= 992px) {
+            width: 20%;
+        }
+    }
+
+    /* Bootstrap's h3 and h5 with the page's .custom-heading */
+    .disc-contacts__heading {
+        font-size: 1.1rem;
+        line-height: 1.2;
+        text-transform: uppercase;
+        color: #fff;
+
+        @media (width >= 768px) {
+            font-size: 2rem;
+        }
+    }
+
+    .disc-contacts__title {
+        margin: 0;
+        font-weight: 500;
+        text-align: center;
+    }
+
+    .disc-contacts__centres {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+
+        @media (width >= 768px) {
+            text-align: start;
+        }
+    }
+
+    .disc-contacts__centre {
+        margin-bottom: 1.5rem;
+        text-align: center;
+    }
+
+    .disc-contacts__city {
+        margin: 0 0 0.5rem;
+        font-weight: 700;
+    }
+
+    .disc-contacts__links {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+
+    .disc-contacts__online {
+        display: flex;
+        flex-direction: column;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .disc-contacts__icon {
+        width: 32px;
+        height: 32px;
+        object-fit: contain;
+        transition: transform 0.2s ease;
+
+        &:hover {
+            transform: scale(1.1);
+        }
+    }
+
+    .disc-contacts__globe {
+        margin-bottom: 0.5rem;
+    }
+
+    .disc-contacts__website {
+        width: 110px;
+        height: auto;
+
+        &:hover {
+            transform: scale(1.1);
+        }
+    }
+
+    .disc-contacts__credit {
+        font-size: x-small;
+        text-align: center;
+        color: #fff;
+    }
+}

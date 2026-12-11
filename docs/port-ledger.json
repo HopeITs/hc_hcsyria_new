@@ -167,8 +167,8 @@
             "action": "PublicController@christian_youth_member",
             "name": "public.youth-member",
             "order": 43,
-            "status": "pending",
-            "notes": "Not linked from any page: reached from printed QR codes / business cards. Keep.",
+            "status": "excluded",
+            "notes": "Not ported, by request (2026-12-11): only the QR pages of the team cards and DISC are kept. Not linked from any page: reached from printed QR codes / business cards. Keep.",
             "ported_from": null,
             "live_status": "200",
             "examples": [
@@ -303,9 +303,9 @@
             "action": "PublicController@show_damascus_hope_team",
             "name": null,
             "order": 40,
-            "status": "pending",
-            "notes": "Not linked from any page: reached from printed QR codes / business cards. Keep.",
-            "ported_from": null,
+            "status": "ported",
+            "notes": "A person's card, the page the QR code on their business card opens. One invokable controller (ShowTeamCard) and one view (qr/team-member) for all eight team addresses; each route's `groups` default names the team(s) it searches, in legacy's order (/team/{id}: hope, then homs). People who have left are shown with their leaving date, as legacy. An unknown name is a 302 to /home, as legacy. The position keeps <br> and <small> only (SafeHtml). Matches legacy at 375/768/1440/1920px (<=0.03%) for every address; as a phone 0.57%, all of it the shared footer's 1px offset that /rootsofhope shows too.",
+            "ported_from": "6d45ef9",
             "live_status": "200",
             "examples": [
                 {
@@ -522,9 +522,9 @@
             "action": "PublicController@show_homs_hope_team",
             "name": null,
             "order": 35,
-            "status": "pending",
-            "notes": "Not linked from any page: reached from printed QR codes / business cards. Keep.",
-            "ported_from": null,
+            "status": "ported",
+            "notes": "A person's card, the page the QR code on their business card opens. One invokable controller (ShowTeamCard) and one view (qr/team-member) for all eight team addresses; each route's `groups` default names the team(s) it searches, in legacy's order (/team/{id}: hope, then homs). People who have left are shown with their leaving date, as legacy. An unknown name is a 302 to /home, as legacy. The position keeps <br> and <small> only (SafeHtml). Matches legacy at 375/768/1440/1920px (<=0.03%) for every address; as a phone 0.57%, all of it the shared footer's 1px offset that /rootsofhope shows too.",
+            "ported_from": "6d45ef9",
             "live_status": "200",
             "examples": [
                 {
@@ -670,9 +670,9 @@
             "action": "PublicController@show_latakia_hope_team",
             "name": null,
             "order": 41,
-            "status": "pending",
-            "notes": "Not linked from any page: reached from printed QR codes / business cards. Keep.",
-            "ported_from": null,
+            "status": "ported",
+            "notes": "A person's card, the page the QR code on their business card opens. One invokable controller (ShowTeamCard) and one view (qr/team-member) for all eight team addresses; each route's `groups` default names the team(s) it searches, in legacy's order (/team/{id}: hope, then homs). People who have left are shown with their leaving date, as legacy. An unknown name is a 302 to /home, as legacy. The position keeps <br> and <small> only (SafeHtml). Matches legacy at 375/768/1440/1920px (<=0.03%) for every address; as a phone 0.57%, all of it the shared footer's 1px offset that /rootsofhope shows too.",
+            "ported_from": "6d45ef9",
             "live_status": "200",
             "examples": [
                 {
@@ -1069,9 +1069,9 @@
             "action": "PublicController@children_team",
             "name": "public.children.team",
             "order": 38,
-            "status": "pending",
-            "notes": "Not linked from any page: reached from printed QR codes / business cards. Keep.",
-            "ported_from": null,
+            "status": "ported",
+            "notes": "A person's card, the page the QR code on their business card opens. One invokable controller (ShowTeamCard) and one view (qr/team-member) for all eight team addresses; each route's `groups` default names the team(s) it searches, in legacy's order (/team/{id}: hope, then homs). People who have left are shown with their leaving date, as legacy. An unknown name is a 302 to /home, as legacy. The position keeps <br> and <small> only (SafeHtml). Matches legacy at 375/768/1440/1920px (<=0.03%) for every address; as a phone 0.57%, all of it the shared footer's 1px offset that /rootsofhope shows too.",
+            "ported_from": "6d45ef9",
             "live_status": "200",
             "examples": [
                 {
@@ -1220,9 +1220,9 @@
             "action": "PublicController@disc_team",
             "name": "public.disc.team",
             "order": 37,
-            "status": "pending",
-            "notes": "Not linked from any page: reached from printed QR codes / business cards. Keep.",
-            "ported_from": null,
+            "status": "ported",
+            "notes": "A person's card, the page the QR code on their business card opens. One invokable controller (ShowTeamCard) and one view (qr/team-member) for all eight team addresses; each route's `groups` default names the team(s) it searches, in legacy's order (/team/{id}: hope, then homs). People who have left are shown with their leaving date, as legacy. An unknown name is a 302 to /home, as legacy. The position keeps <br> and <small> only (SafeHtml). Matches legacy at 375/768/1440/1920px (<=0.03%) for every address; as a phone 0.57%, all of it the shared footer's 1px offset that /rootsofhope shows too.",
+            "ported_from": "6d45ef9",
             "live_status": "200",
             "examples": [
                 {
@@ -1633,9 +1633,9 @@
             "action": "PublicController@leap_team",
             "name": "public.leap.team",
             "order": 39,
-            "status": "pending",
-            "notes": "Not linked from any page: reached from printed QR codes / business cards. Keep.",
-            "ported_from": null,
+            "status": "ported",
+            "notes": "A person's card, the page the QR code on their business card opens. One invokable controller (ShowTeamCard) and one view (qr/team-member) for all eight team addresses; each route's `groups` default names the team(s) it searches, in legacy's order (/team/{id}: hope, then homs). People who have left are shown with their leaving date, as legacy. An unknown name is a 302 to /home, as legacy. The position keeps <br> and <small> only (SafeHtml). Matches legacy at 375/768/1440/1920px (<=0.03%) for every address; as a phone 0.57%, all of it the shared footer's 1px offset that /rootsofhope shows too.",
+            "ported_from": "6d45ef9",
             "live_status": "200",
             "examples": [
                 {
@@ -1948,9 +1948,9 @@
             "action": "PublicController@studyzone_team",
             "name": "public.studyzone.team",
             "order": 36,
-            "status": "pending",
-            "notes": "Not linked from any page: reached from printed QR codes / business cards. Keep.",
-            "ported_from": null,
+            "status": "ported",
+            "notes": "A person's card, the page the QR code on their business card opens. One invokable controller (ShowTeamCard) and one view (qr/team-member) for all eight team addresses; each route's `groups` default names the team(s) it searches, in legacy's order (/team/{id}: hope, then homs). People who have left are shown with their leaving date, as legacy. An unknown name is a 302 to /home, as legacy. The position keeps <br> and <small> only (SafeHtml). Matches legacy at 375/768/1440/1920px (<=0.03%) for every address; as a phone 0.57%, all of it the shared footer's 1px offset that /rootsofhope shows too.",
+            "ported_from": "6d45ef9",
             "live_status": "200",
             "examples": [
                 {
@@ -2290,9 +2290,9 @@
             "action": "PublicController@info_disc",
             "name": "public.info-disc",
             "order": 28,
-            "status": "pending",
-            "notes": "Not linked from any page: reached from printed QR codes / business cards. Keep.",
-            "ported_from": null,
+            "status": "ported",
+            "notes": "DISC's centre contacts, opened from printed QR codes. ShowDiscContacts + qr/disc-contacts, a standalone page (no header or footer, as legacy) with the Bootstrap rules it used in pages/disc-contacts.css. Reads info_disc, which the cutover's drop_unused_tables no longer drops. Matches legacy at 375/768/1440/1920px (<=0.16%) and as a phone (0.16%).",
+            "ported_from": "6d45ef9",
             "live_status": "200",
             "examples": [
                 {
@@ -2519,8 +2519,8 @@
             "action": "PublicController@our_team",
             "name": "public.team-private",
             "order": 29,
-            "status": "pending",
-            "notes": null,
+            "status": "excluded",
+            "notes": "Not ported, by request (2026-12-11): only the QR pages of the team cards and DISC are kept.",
             "ported_from": null,
             "live_status": "200",
             "examples": [
@@ -2794,9 +2794,9 @@
             "action": "PublicController@show_team",
             "name": null,
             "order": 34,
-            "status": "pending",
-            "notes": "Not linked from any page: reached from printed QR codes / business cards. Keep.",
-            "ported_from": null,
+            "status": "ported",
+            "notes": "A person's card, the page the QR code on their business card opens. One invokable controller (ShowTeamCard) and one view (qr/team-member) for all eight team addresses; each route's `groups` default names the team(s) it searches, in legacy's order (/team/{id}: hope, then homs). People who have left are shown with their leaving date, as legacy. An unknown name is a 302 to /home, as legacy. The position keeps <br> and <small> only (SafeHtml). Matches legacy at 375/768/1440/1920px (<=0.03%) for every address; as a phone 0.57%, all of it the shared footer's 1px offset that /rootsofhope shows too.",
+            "ported_from": "6d45ef9",
             "live_status": "200",
             "examples": [
                 {

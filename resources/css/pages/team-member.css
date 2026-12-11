@@ -1,0 +1,121 @@
+/*
+ * A person's card, /team/{id} and the programme and centre copies of it.
+ * Legacy team.css (#TeamMember, .single-member, .socials) over main-new.css,
+ * footer.css and Bootstrap, as the running page computes them at 375, 768,
+ * 1440 and 1920px. The phone values are legacy's max-width: 575px (the card's
+ * padding) and max-width: 576px (the rest).
+ */
+@layer components {
+    /* Bootstrap's .col.d-flex.justify-content-center.pe-0 */
+    .team-member {
+        display: flex;
+        justify-content: center;
+        padding-left: 0.75rem;
+    }
+
+    /* The badge: the white card with the red "Christian Hope Center" band drawn in the picture */
+    .team-member__card {
+        position: relative;
+        margin: 0.5vw;
+        padding: 1.5vw;
+        border-radius: 1vw;
+        background: #fff url('/images/home/profile-card.svg') no-repeat;
+        background-size: 100%;
+
+        @media (width < 576px) {
+            padding: 3vw;
+        }
+
+        @media (width <= 576px) {
+            height: 110vw;
+        }
+    }
+
+    /* An inline picture in the card's first line, as legacy's was, so the line keeps its height */
+    .team-member__photo {
+        display: inline;
+        vertical-align: baseline;
+        max-width: none;
+        width: 9.5vw;
+        height: 9.5vw;
+        margin: 5vw 1.7vw 0;
+        border: 0.15vw solid #6d6e71;
+        border-radius: 50%;
+
+        @media (width <= 576px) {
+            width: 23vw;
+            height: 23vw;
+            margin: 11vw 5vw 0;
+        }
+    }
+
+    .team-member__name {
+        margin: 0.4vw 0 0 -0.5vw;
+        font-size: 1.3vw;
+        font-weight: 700;
+        color: #bc1818;
+
+        @media (width <= 576px) {
+            margin: 10px 0 0 10px;
+            font-size: 2.5vw;
+        }
+    }
+
+    /* Out of the flow, as legacy's: the links sit right under the name */
+    .team-member__position {
+        position: absolute;
+        margin: 0 0 1vw -0.5vw;
+        font-size: 0.7vw;
+        font-weight: 600;
+        color: #414042;
+
+        @media (width <= 576px) {
+            margin-left: 11px;
+            font-size: 2vw;
+        }
+
+        small {
+            font-size: 0.875em;
+        }
+    }
+
+    /* Someone who has left: the date, in red, where the links would be */
+    .team-member__left {
+        color: red;
+    }
+
+    /* Bootstrap's .row with .socials as its column */
+    .team-member__links {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 2vw -0.75rem 3vw;
+        padding: 0 0.75rem;
+
+        @media (width <= 576px) {
+            margin-top: 7vw;
+        }
+    }
+
+    .team-member__icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 2vw;
+        height: 2vw;
+        margin-right: 5px;
+        border: 1px solid #fff;
+        border-radius: 50%;
+        background: #3c3c3b;
+        color: #fff;
+        font-size: 0.8vw;
+        transition: all 0.7s ease-in-out;
+
+        @media (width <= 576px) {
+            width: 5vw;
+            height: 5vw;
+            font-size: 2vw;
+        }
+    }
+}

@@ -20,7 +20,7 @@ database those migrations have been applied to.
 
 1. `drop_unused_tables`: the students module (`students`, `student_entries`,
    `street`, `genders`, `religions`, `educationlevel/field/degree`), the five
-   `*_french` tables and ten tables nothing reads. **Deletes data: back up first.**
+   `*_french` tables and nine tables nothing reads (`info_disc` is kept: `/qr/disc` reads it). **Deletes data: back up first.**
 2. `rename_tables`: 23 tables to plural snake_case (`profile` to `team_members`,
    `users_roles` to `role_user`, `news_english` to `news_contents` ...). Rows,
    keys and column names are kept.
