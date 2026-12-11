@@ -33,9 +33,9 @@ final class PageScan
             Cache::forget($key);
         }
 
-        $cached = Cache::get($key);
+        $cached = self::shape(Cache::get($key));
 
-        if (is_array($cached)) {
+        if ($cached !== null) {
             return $cached;
         }
 
@@ -69,9 +69,9 @@ final class PageScan
             return null;
         }
 
-        $lines = $run->successful() ? json_decode(self::json($run->output()), true) : null;
+        $lines = $run->successful() ? self::shape(json_decode(self::json($run->output()), true)) : null;
 
-        if (! is_array($lines)) {
+        if ($lines === null) {
             self::$error = trim(strip_tags((string) preg_replace('/\e\[[\d;]*m/', '', $run->errorOutput().' '.$run->output()))) ?: 'The reading command stopped without saying why.';
             self::$error = mb_substr((string) preg_replace('/\s+/', ' ', self::$error), 0, 300);
 
@@ -103,6 +103,31 @@ final class PageScan
         self::$error = null;
 
         return PageText::lines($response->body());
+    }
+
+    /**
+     * The lines as PageText::lines() makes them, or null for anything else: a cache
+     * entry or a command's output is only trusted once it has that shape.
+     *
+     * @return list<array{text: string, wide: bool}>|null
+     */
+    private static function shape(mixed $value): ?array
+    {
+        if (! is_array($value) || ! array_is_list($value)) {
+            return null;
+        }
+
+        $lines = [];
+
+        foreach ($value as $line) {
+            if (! is_array($line) || ! is_string($line['text'] ?? null) || ! is_bool($line['wide'] ?? null)) {
+                return null;
+            }
+
+            $lines[] = ['text' => $line['text'], 'wide' => $line['wide']];
+        }
+
+        return $lines;
     }
 
     /** The command prints one JSON line; ignore any notice a server's PHP writes around it. */
