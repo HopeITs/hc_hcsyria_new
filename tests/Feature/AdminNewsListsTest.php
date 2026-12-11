@@ -172,29 +172,26 @@ it('refuses to delete an edition items belong to, and deletes an unused one for 
 
 // ------------------------------------------------------------------- subscribers
 
-it('lets only the Admin and the Publisher open the subscribers', function (string $role, bool $may) {
+it('lets only the Admin open the subscribers', function (string $role, bool $may) {
     $this->actingAs(staff($role))->get('/admin/news/subscribers')->assertStatus($may ? 200 : 403);
-})->with([['Admin', true], ['Publisher', true], ['English Editor', false], ['English Checker', false], ['Photos Editor', false], ['Viewer', false]]);
+})->with([['Admin', true], ['Publisher', false], ['English Editor', false], ['English Checker', false], ['Photos Editor', false], ['Viewer', false]]);
 
 it('lists and searches the subscribers a page at a time', function () {
     $mine = 'zqs-find-'.uniqid().'@example.test';
     makeSubscriber($mine);
     makeSubscriber();
 
-    $page = onPage('subscribers', 'Publisher')->set('search', 'zqs-find-')->assertSee($mine);
+    $page = onPage('subscribers', 'Admin')->set('search', 'zqs-find-')->assertSee($mine);
     expect($page->viewData('subscribers')->total())->toBe(1);
 
     $page->set('search', '100%_')->assertSee('No subscribers match');
-    expect(onPage('subscribers', 'Publisher')->viewData('subscribers')->perPage())->toBe(25);
+    expect(onPage('subscribers', 'Admin')->viewData('subscribers')->perPage())->toBe(25);
 });
 
-it('removes a subscriber for an Admin only, logging it without the address', function () {
+it('removes a subscriber for an Admin, logging it without the address', function () {
     $mail = 'zqs-gone-'.uniqid().'@example.test';
     $id = makeSubscriber($mail);
     $admin = staff('Admin');
-
-    onPage('subscribers', 'Publisher')->call('remove', $id)->assertForbidden()->assertDontSee('Remove '.$mail);
-    expect(DB::table('newsletter_subscribers')->where('id', $id)->exists())->toBeTrue();
 
     $page = Livewire::actingAs($admin)->test('pages::admin.news.subscribers');
     $page->call('remove', $id)->assertDispatched('admin-alert', alerted('success', 'removed'));
@@ -209,14 +206,16 @@ it('removes a subscriber for an Admin only, logging it without the address', fun
 
 it('shows the newsletter tabs, and the subscribers tab only to those who may open it', function () {
     $this->actingAs(staff('Viewer'))->get('/admin/news')->assertSee('Tags')->assertSee('Editions')->assertDontSee('Subscribers');
-    $this->actingAs(staff('Publisher'))->get('/admin/news/tags')->assertSee('Subscribers')->assertSee('Newsletter sections');
+    $this->actingAs(staff('Publisher'))->get('/admin/news/tags')->assertSee('Newsletter sections')->assertDontSee('Subscribers');
+    $this->actingAs(staff('Admin'))->get('/admin/news/tags')->assertSee('Subscribers');
 });
 
 it('knows the capabilities the lists ask for', function () {
     $gate = fn (string $role, string $ability): bool => Gate::forUser(staff($role))->allows($ability);
 
     expect($gate('Admin', 'admin.delete-subscribers'))->toBeTrue()
-        ->and($gate('Publisher', 'admin.view-subscribers'))->toBeTrue()
+        ->and($gate('Admin', 'admin.view-subscribers'))->toBeTrue()
+        ->and($gate('Publisher', 'admin.view-subscribers'))->toBeFalse()
         ->and($gate('Publisher', 'admin.delete-subscribers'))->toBeFalse()
         ->and($gate('Viewer', 'admin.view'))->toBeTrue()
         ->and($gate('Viewer', 'admin.edit'))->toBeFalse();
