@@ -3,6 +3,8 @@
 namespace App\Queries;
 
 use App\Exceptions\MicroUnavailable;
+use App\Models\Project;
+use App\Support\Admin\MicroStoryCities;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -81,5 +83,17 @@ final class MicroStoryExportQuery
     public static function find(int $projectId): ?stdClass
     {
         return self::stories()->firstWhere('project_id', $projectId);
+    }
+
+    /**
+     * The story the Micro has sent for a project of the site (same number, same city); null when it has
+     * sent none, which is also the case while the story is open for editing in the Micro.
+     *
+     * @throws MicroUnavailable
+     */
+    public static function forProject(Project $project): ?stdClass
+    {
+        return self::stories()->first(fn (stdClass $story): bool => (int) $story->project_number === (int) $project->MicroProject_ID
+            && MicroStoryCities::placeId($story->city_code, $story->governorate) === (int) $project->MPE_City);
     }
 }

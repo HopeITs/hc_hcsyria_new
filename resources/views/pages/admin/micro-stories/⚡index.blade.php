@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Admin\ImportMicroStory;
+use App\Actions\Admin\SyncMicroStories;
 use App\Enums\AdminCapability;
 use App\Exceptions\AdminActionRefused;
 use App\Exceptions\MicroUnavailable;
@@ -65,6 +66,22 @@ new #[Layout('layouts::admin', ['title' => 'Stories from the Micro'])] class ext
     {
         $this->reset('search', 'city');
         $this->resetPage();
+    }
+
+    /** Brings the projects that came from the Micro up to date with it now, as the nightly run does. */
+    public function syncNow(SyncMicroStories $sync): void
+    {
+        $this->authorize('admin.'.AdminCapability::ReceiveMicroStories->value);
+
+        try {
+            $summary = $sync->handle();
+        } catch (MicroUnavailable $unavailable) {
+            $this->alert('refusals.micro_unavailable', ['reason' => $unavailable->getMessage()], 'error');
+
+            return;
+        }
+
+        $this->alert('micro_synced', $summary);
     }
 
     /** Imports one story. */
@@ -162,7 +179,11 @@ new #[Layout('layouts::admin', ['title' => 'Stories from the Micro'])] class ext
 ?>
 
 <div class="stack">
-    <x-admin.page-header title="Stories from the Micro" :count="$unavailable ? null : number_format($counts['all'])" subtitle="Stories the Micro's data entry staff have sent that have no project on the site yet." />
+    <x-admin.page-header title="Stories from the Micro" :count="$unavailable ? null : number_format($counts['all'])" subtitle="Stories the Micro's data entry staff have sent that have no project on the site yet.">
+        <x-slot:actions>
+            <button type="button" class="btn btn-o" wire:click="syncNow" wire:loading.attr="disabled" wire:target="syncNow" title="Bring the projects that came from the Micro up to date with it, as it is done every night"><x-admin.icon name="up" />Sync now</button>
+        </x-slot:actions>
+    </x-admin.page-header>
 
     @if ($unavailable)
         <x-admin.panel>

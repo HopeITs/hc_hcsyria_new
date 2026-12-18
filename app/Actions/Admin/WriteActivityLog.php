@@ -40,14 +40,20 @@ class WriteActivityLog
         $this->record($by, $kind->logCategory(), $id, $operation, $previous, $current);
     }
 
+    /** A change the Micro made to a fact of a project, found by the sync: no one did it, and the wording says where it came from. */
+    public function fromMicro(int $projectId, string $operation, mixed $previous = null, mixed $current = null): void
+    {
+        $this->record(null, ContentKind::Project->logCategory(), $projectId, $operation.' (from Micro)', $previous, $current);
+    }
+
     /** A row for something that is not one item (a tag, an edition, a subscriber): the category is legacy's. */
-    public function record(User $by, int $category, int $id, string $operation, mixed $previous = null, mixed $current = null): void
+    public function record(?User $by, int $category, int $id, string $operation, mixed $previous = null, mixed $current = null): void
     {
         Log::query()->create([
             'category' => $category,
             'project_id' => $id,
             'operation' => $operation,
-            'user_id' => $by->getKey(),
+            'user_id' => $by?->getKey(),
             'seen' => 0,
             'previous_data' => $previous === null ? null : (string) $previous,
             'current_data' => $current === null ? null : (string) $current,

@@ -20,6 +20,12 @@ final class MicroStoryText
         return hash('sha256', self::normalise($story)."\n".self::normalise($skills));
     }
 
+    /** What a project keeps of its name and its beneficiary's name as the Micro wrote them (micro_names_hash). */
+    public static function namesFingerprint(?string $name, ?string $beneficiary): string
+    {
+        return hash('sha256', self::normalise($name)."\n".self::normalise($beneficiary));
+    }
+
     public static function story(?string $story): string
     {
         $text = trim(str_replace(["\r\n", "\r"], "\n", (string) $story));

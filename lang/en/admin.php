@@ -24,6 +24,8 @@ return [
             'none' => 'None of the :count :nouns could be updated.',
         ],
         'saved' => ':Noun #:number saved.',
+        'micro_reviewed' => 'Marked as looked at: the English follows the Micro\'s text now.',
+        'micro_synced' => ':checked imported projects checked, :updated updated (:facts facts changed); :texts with an edited story, :names with edited names, :open open for editing in the Micro.',
         'micro_returned' => 'Story #:number is sent back to the Micro. The person who wrote it will see why within a few minutes.',
         'micro_imported' => 'Story #:number is now a project. It waits to be translated and published.',
         'micro_imported_many' => [

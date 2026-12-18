@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Admin\ReturnMicroStory;
+use App\Actions\Admin\ReviewMicroChanges;
 use App\Enums\AdminCapability;
 use App\Enums\ProjectStatus;
 use App\Exceptions\AdminActionRefused;
@@ -10,7 +11,10 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use App\Queries\AdminAccessQuery;
 use App\Queries\AdminProjectQuery;
+use App\Exceptions\MicroUnavailable;
 use App\Queries\MicroReturnQuery;
+use App\Queries\MicroStoryExportQuery;
+use App\Support\Admin\MicroChanges;
 use Illuminate\Support\Facades\Auth;
 use App\Support\Admin\ProjectReadiness;
 use App\Support\SafeHtml;
@@ -27,7 +31,9 @@ use Livewire\Component;
  *
  * A project that came from the Micro also shows where it came from, and lets the account that may
  * (Admin, Publisher, English Editor, within their cities) send the story back with a reason; the
- * project itself stays as it is.
+ * project itself stays as it is. The sync with the Micro only points at what a person has to look at
+ * (the story, skills or names edited there, other coordinates, a story open for editing); "Done" says
+ * the English Editor has looked at the story and the names.
  */
 new #[Layout('layouts::admin', ['title' => 'Micro project'])] class extends Component
 {
@@ -70,11 +76,54 @@ new #[Layout('layouts::admin', ['title' => 'Micro project'])] class extends Comp
         $this->alert('micro_returned', ['number' => $project->MicroProject_ID]);
     }
 
+    /** "Done": the story and names edited in the Micro have been looked at. */
+    public function reviewMicroChanges(ReviewMicroChanges $review): void
+    {
+        try {
+            $review->handle(Project::query()->findOrFail($this->projectId), Auth::user());
+        } catch (AdminActionRefused $refused) {
+            $this->alert($refused->alertKey(), $refused->params, 'error');
+
+            return;
+        } catch (AuthorizationException) {
+            $this->alert('refusals.micro_gone', [], 'error');
+
+            return;
+        }
+
+        $this->alert('micro_reviewed');
+    }
+
     /** The project is gone: back to the list, with the alert waiting there. */
     protected function afterDeleted(Model $item): void
     {
         $this->flashAlert('deleted', ['number' => $this->contentKind()->number($item)]);
         $this->redirectRoute('admin.projects.index', navigate: true);
+    }
+
+    /**
+     * What the Micro says now about an imported project, read once; null when it cannot be read (the
+     * page then just leaves it out).
+     *
+     * @return array{story: ?stdClass, sentAgainAt: ?\Illuminate\Support\Carbon, changes: ?array{texts: bool, names: bool, coordinates: ?array{latitude: string, longitude: string}}}|null
+     */
+    private function microState(Project $project): ?array
+    {
+        if (! MicroStoryExportQuery::configured()) {
+            return null;
+        }
+
+        try {
+            $story = MicroStoryExportQuery::forProject($project);
+        } catch (MicroUnavailable) {
+            return null;
+        }
+
+        return [
+            'story' => $story,
+            'sentAgainAt' => MicroReturnQuery::after($project, $story),
+            'changes' => $story ? MicroChanges::of($project, $story) : null,
+        ];
     }
 
     public function with(): array
@@ -85,17 +134,20 @@ new #[Layout('layouts::admin', ['title' => 'Micro project'])] class extends Comp
             $this->flashAlert('gone', type: 'error');
             $this->redirectRoute('admin.projects.index', navigate: true);
 
-            return ['project' => null, 'fromMicro' => false, 'mayReturn' => false, 'sentAgainAt' => null];
+            return ['project' => null, 'fromMicro' => false, 'mayReturn' => false, 'sentAgainAt' => null, 'micro' => null, 'mayReview' => false];
         }
 
         $user = Auth::user();
         $model = $project->micro_imported_at ? Project::query()->find($this->projectId) : null;
+        $micro = $model ? $this->microState($model) : null;
 
         return [
             'fromMicro' => $project->micro_imported_at !== null,
             'mayReturn' => $project->micro_imported_at !== null
                 && AdminAccessQuery::can($user, AdminCapability::ReturnMicroStories) && AdminAccessQuery::mayUsePlace($user, (int) $project->city_id),
-            'sentAgainAt' => $model ? MicroReturnQuery::sentAgainAt($model) : null,
+            'sentAgainAt' => $micro['sentAgainAt'] ?? null,
+            'micro' => $micro,
+            'mayReview' => $micro !== null && Auth::user()->can('update', $model),
             'project' => $project,
             'status' => ProjectStatus::of($project->published, $project->done, $project->hidden),
             'checks' => ProjectReadiness::checks($project),
@@ -183,6 +235,36 @@ new #[Layout('layouts::admin', ['title' => 'Micro project'])] class extends Comp
                                         Returned {{ \Illuminate\Support\Carbon::parse($project->micro_return_at)->format('j M Y, H:i') }}@if ($sentAgainAt); sent again {{ $sentAgainAt->format('j M Y, H:i') }}@endif
                                     </p>
                                 </div>
+                            @endif
+
+                            @if ($micro && $micro['story'] === null)
+                                <p class="muted" style="margin: 0"><x-admin.icon name="warn" class="i16" /> The story is open for editing in the Micro right now. Nothing is changed here until it is sent again.</p>
+                            @endif
+
+                            @if ($micro['changes']['texts'] ?? false)
+                                <div>
+                                    <x-admin.status-pill tone="warn" label="Story edited in the Micro" />
+                                    <p class="muted" style="margin: 8px 0 4px">The Arabic now reads:</p>
+                                    <div dir="rtl" lang="ar" style="white-space: pre-line; overflow-wrap: anywhere">{{ $micro['story']->story_ar }}</div>
+                                    @if (trim((string) $micro['story']->skills_ar) !== '')
+                                        <div dir="rtl" lang="ar" style="margin-top: 8px; white-space: pre-line; overflow-wrap: anywhere"><b>المهارات.</b> {{ $micro['story']->skills_ar }}</div>
+                                    @endif
+                                </div>
+                            @endif
+
+                            @if ($micro['changes']['names'] ?? false)
+                                <div>
+                                    <x-admin.status-pill tone="warn" label="Names edited in the Micro" />
+                                    <div dir="rtl" lang="ar" style="margin-top: 8px"><b>{{ $micro['story']->project_name_ar }}</b> · {{ \App\Support\Admin\MicroChanges::beneficiary($micro['story']) }}</div>
+                                </div>
+                            @endif
+
+                            @if ($mayReview && (($micro['changes']['texts'] ?? false) || ($micro['changes']['names'] ?? false)))
+                                <div><button type="button" class="btn btn-p" wire:click="reviewMicroChanges" wire:loading.attr="disabled" wire:target="reviewMicroChanges"><x-admin.icon name="check" />Done: the English follows it</button></div>
+                            @endif
+
+                            @if ($micro['changes']['coordinates'] ?? null)
+                                <p class="muted" style="margin: 0"><x-admin.icon name="pin" class="i16" /> The Micro has other coordinates ({{ $micro['changes']['coordinates']['latitude'] }}, {{ $micro['changes']['coordinates']['longitude'] }}); the site keeps its own.</p>
                             @endif
 
                             @if ($mayReturn)

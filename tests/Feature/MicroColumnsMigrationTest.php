@@ -23,3 +23,13 @@ it('can be run again over columns that are already there', function () {
 
     expect(Schema::hasColumns('projects', MICRO_COLUMNS))->toBeTrue();
 });
+
+it('keeps a fingerprint of the Micro names, and lets a log row belong to no one (the sync wrote it)', function () {
+    expect(Schema::hasColumn('projects', 'micro_names_hash'))->toBeTrue()
+        ->and(collect(Schema::getColumns('logs'))->firstWhere('name', 'user_id')['nullable'])->toBeTrue();
+
+    $migration = require base_path('database/cutover/2026_12_19_000001_micro_sync_columns.php');
+    $migration->up();
+
+    expect(Schema::hasColumn('projects', 'micro_names_hash'))->toBeTrue();
+});
