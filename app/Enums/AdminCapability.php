@@ -26,6 +26,8 @@ namespace App\Enums;
  *    and the order of a strip of them) are the Publisher's alone. Opening the page (ManageSite) is any of these.
  *  - Micro stories (the stories the Micro's data entry staff send, to import as projects): Admin, Publisher and
  *    English Editor, within their own cities (decided 2026-12-17: "the publisher or the editor").
+ *  - Returning a story to the Micro (the project page's button, with the reason): Admin, Publisher and English
+ *    Editor, within their own cities (decided 2026-12-17: "the English editor and the publisher").
  *  - Users and the activity log: Admin only (legacy's `admin` middleware).
  *  - View: every role. Legacy gave Publisher and English Checker only a Home
  *    page, so they could not open the project they were asked to review; they
@@ -53,6 +55,7 @@ enum AdminCapability: string
     case ProposeSiteWords = 'propose-site-words';
     case EditSiteLogos = 'edit-site-logos';
     case ReceiveMicroStories = 'receive-micro-stories';
+    case ReturnMicroStories = 'return-micro-stories';
 
     /** @return list<string> role names, as stored in the `roles` table */
     public function roles(): array
@@ -71,7 +74,7 @@ enum AdminCapability: string
             self::EditSitePictures => ['Admin', 'Publisher', 'Photos Editor'],
             self::ProposeSiteWords => ['English Editor'],
             self::EditSiteLogos => ['Publisher'],
-            self::ReceiveMicroStories => ['Admin', 'Publisher', 'English Editor'],
+            self::ReceiveMicroStories, self::ReturnMicroStories => ['Admin', 'Publisher', 'English Editor'],
         };
     }
 
@@ -98,6 +101,7 @@ enum AdminCapability: string
             self::ProposeSiteWords => 'Change the words of the public pages, shown once the English is checked',
             self::EditSiteLogos => 'Change the logos of the public pages, and their order',
             self::ReceiveMicroStories => 'See the stories sent from the Micro, and import them as projects',
+            self::ReturnMicroStories => 'Send a story back to the Micro, with the reason',
         };
     }
 }

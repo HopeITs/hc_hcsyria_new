@@ -24,6 +24,7 @@ return [
             'none' => 'None of the :count :nouns could be updated.',
         ],
         'saved' => ':Noun #:number saved.',
+        'micro_returned' => 'Story #:number is sent back to the Micro. The person who wrote it will see why within a few minutes.',
         'micro_imported' => 'Story #:number is now a project. It waits to be translated and published.',
         'micro_imported_many' => [
             'done' => ':count stories are now projects. They wait to be translated and published.',
@@ -114,6 +115,8 @@ return [
         'edition_in_use' => 'Edition “:name” belongs to :count news items. Take it off them first.',
         'duplicate' => 'There is already a project #:number in :city.',
         'micro_unavailable' => ':reason',
+        'micro_return_not_micro' => 'Project #:number did not come from the Micro, so there is nowhere to send it back to.',
+        'micro_return_note_needed' => 'Write why the story is sent back, so the Micro can tell the person who wrote it.',
         'micro_gone' => 'That story is no longer waiting in the Micro: it was imported, opened again for editing, or taken away.',
         'micro_city_unknown' => 'Story #:number is not imported: the site does not know its city.',
         'micro_not_funded' => 'Story #:number is not imported: its project has not been funded yet.',

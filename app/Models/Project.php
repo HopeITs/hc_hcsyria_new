@@ -46,6 +46,8 @@ class Project extends Model
             'english_check' => 'integer',
             'hidden' => 'boolean',
             'MPE_PublishDate' => 'datetime',
+            'micro_imported_at' => 'datetime',
+            'micro_return_at' => 'datetime',
             'MPE_FundedDate' => 'date',
             'MPE_AllMoneyNeeded' => 'integer',
             'MPE_MoneyDonated' => 'integer',
