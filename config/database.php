@@ -135,6 +135,31 @@ return [
             'engine' => null,
         ],
 
+        /*
+        | The Micro programme's database, read-only: the dashboard reads the
+        | view website_story_export (App\Queries\MicroStoryExportQuery) to
+        | receive the stories the data entry staff send. The user the Micro's
+        | server administrator creates holds SELECT on that view and nothing
+        | else. No default here, so a host without these variables simply has
+        | no incoming stories, and the page says so.
+        */
+        'micro' => [
+            'driver' => 'mysql',
+            'host' => env('DB_MICRO_HOST'),
+            'port' => env('DB_MICRO_PORT', '3306'),
+            'database' => env('DB_MICRO_DATABASE'),
+            'username' => env('DB_MICRO_USERNAME'),
+            'password' => env('DB_MICRO_PASSWORD'),
+            'unix_socket' => '',
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => false,
+            'engine' => null,
+            'options' => [PDO::ATTR_TIMEOUT => 5],
+        ],
+
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),
