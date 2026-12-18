@@ -101,7 +101,7 @@ new #[Layout('layouts::admin', ['title' => 'Reports'])] class extends Component
                         <thead><tr>@foreach ($table['headings'] as $i => $heading)<th @class(['tnum' => $i > 0])>{{ $heading }}</th>@endforeach</tr></thead>
                         <tbody>
                             @foreach ($table['rows'] as $row)
-                                <tr>@foreach ($row as $i => $cell)<td @class(['tnum' => $i > 0])>{{ is_int($cell) || is_float($cell) ? number_format($cell, is_float($cell) ? 1 : 0) : $cell }}</td>@endforeach</tr>
+                                <tr>@foreach ($row as $i => $cell)<td @class(['tnum' => $i > 0]) @if ($i > 0) data-label="{{ $table['headings'][$i] }}" @endif>{{ is_int($cell) || is_float($cell) ? number_format($cell, is_float($cell) ? 1 : 0) : $cell }}</td>@endforeach</tr>
                             @endforeach
                         </tbody>
                     </table>

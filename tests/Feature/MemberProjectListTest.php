@@ -8,8 +8,10 @@ use App\Models\User;
 use App\Models\UserPermission;
 use App\Queries\MemberAccessQuery;
 use App\Queries\MemberProjectQuery;
+use App\Queries\MicroProjectStatsQuery;
 use App\Queries\ProjectSearch;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 /*
@@ -306,4 +308,25 @@ it('refuses the details window to anyone the gate does not let in', function () 
 it('carries the details window as a part of its own, so opening a project does not draw the list again', function () {
     $this->actingAs(authorisedMember())->get('/projects/micro-projects')
         ->assertSeeHtml('project-open');
+});
+
+it('rates sustainability over every project funded nine months ago, whether or not it is online', function () {
+    $old = now()->subMonths(10)->toDateString();
+    $stats = fn () => MicroProjectStatsQuery::make()->sustainableRate();
+
+    expect($stats())->toBe(0);
+
+    // Only the dates and states matter here, not the city, donor and type rows an unseeded test database lacks.
+    DB::statement('SET FOREIGN_KEY_CHECKS=0');
+    ProjectType::query()->exists() || ProjectType::unguarded(fn () => ProjectType::query()->create(['name' => 'zqx type']));
+
+    listedProject(['MPE_FundedDate' => $old]);
+    listedProject(['MPE_FundedDate' => $old, 'MPE_Published' => 0]);
+    listedProject(['MPE_FundedDate' => $old, 'MPE_Published' => 2, 'MPE_Done' => 2]);
+    listedProject(['MPE_FundedDate' => now()->subMonths(2)->toDateString()]);
+
+    // Two of three old projects are done; the cancelled one counts against the rate and the recent one is left out.
+    expect($stats())->toBe(67);
+
+    DB::statement('SET FOREIGN_KEY_CHECKS=1');
 });

@@ -19,7 +19,7 @@ export default (pages = [], searchUrl = '') => ({
         this.open = true;
         this.query = '';
         this.index = 0;
-        this.$nextTick(() => this.$refs.input.focus());
+        // x-trap (components/admin/palette) moves the keyboard to the input and back to the opener on close.
     },
 
     move(by) {

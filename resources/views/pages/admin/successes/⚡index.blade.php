@@ -117,7 +117,7 @@ new #[Layout('layouts::admin', ['title' => 'Successes'])] class extends Componen
             </x-admin.empty-state>
         @else
             <div class="tbl-wrap">
-                <table class="tbl">
+                <table class="tbl picks">
                     <thead>
                         <tr>
                             <th style="width: 36px">

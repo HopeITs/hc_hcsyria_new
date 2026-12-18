@@ -33,9 +33,9 @@
     <a href="#content" class="sr">Skip to content</a>
     <x-admin.sprite />
 
-    <div class="app" x-data="adminShell" x-bind:class="{ collapsed, drawer }">
-        <aside class="side" aria-label="Application navigation" x-on:click.outside="drawer = false">
-            <button type="button" class="edge" x-on:click="toggleSidebar()" aria-label="Collapse or expand the sidebar"><x-admin.icon name="chev" class="i16" /></button>
+    <div class="app" x-data="adminShell" x-bind:class="{ collapsed, drawer }" x-on:keydown.escape.window="closeDrawer()">
+        <aside class="side" id="admin-sidebar" aria-label="Application navigation" x-on:click.outside="drawer = false">
+            <button type="button" class="edge" x-on:click="toggleSidebar()" aria-label="Collapse or expand the sidebar" aria-controls="admin-sidebar" x-bind:aria-expanded="! collapsed"><x-admin.icon name="chev" class="i16" /></button>
             <div class="side-h">
                 <a href="{{ route('admin.dashboard') }}" wire:navigate class="logo" aria-label="Dashboard">HC</a>
                 <div class="wm">Hope Center<small>Dashboard</small></div>
@@ -57,12 +57,12 @@
 
         <div class="main">
             <header class="top">
-                <button type="button" class="ibtn mbtn" x-on:click.stop="drawer = true" aria-label="Open the menu"><x-admin.icon name="menu" /></button>
-                <button type="button" class="search" x-on:click="$dispatch('admin-palette')" aria-label="Search"><x-admin.icon name="search" /><span style="flex: 1; text-align: start">Search projects, pages…</span><kbd>Ctrl K</kbd></button>
+                <button type="button" class="ibtn mbtn" x-ref="menuButton" x-on:click.stop="openDrawer()" aria-label="Open the menu" aria-controls="admin-sidebar" x-bind:aria-expanded="drawer"><x-admin.icon name="menu" /></button>
+                <button type="button" class="search" x-on:click="$dispatch('admin-palette')" aria-label="Search" aria-haspopup="dialog"><x-admin.icon name="search" /><span style="flex: 1; text-align: start">Search projects, pages…</span><kbd>Ctrl K</kbd></button>
                 <div class="sp"></div>
                 <livewire:admin.notifications />
                 <div class="pillgrp">
-                    <button type="button" class="ibtn" x-on:click="toggleTheme()" aria-label="Switch between light and dark">
+                    <button type="button" class="ibtn" x-on:click="toggleTheme()" aria-label="Dark mode" x-bind:aria-pressed="dark">
                         <x-admin.icon name="sun" x-show="dark" x-cloak /><x-admin.icon name="moon" x-show="! dark" />
                     </button>
                 </div>
