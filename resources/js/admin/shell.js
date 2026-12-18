@@ -17,6 +17,18 @@ export default () => ({
         remember('admin.sidebar', this.collapsed ? 'collapsed' : 'open');
     },
 
+    // The phone drawer: opening it moves the keyboard into it; Escape closes it and goes back to the menu button.
+    openDrawer() {
+        this.drawer = true;
+        this.$nextTick(() => this.$root.querySelector('.side .item')?.focus());
+    },
+
+    closeDrawer() {
+        if (! this.drawer) return;
+        this.drawer = false;
+        this.$refs.menuButton?.focus();
+    },
+
     toggleTheme() {
         this.dark = ! this.dark;
         document.documentElement.classList.toggle('dark', this.dark);
