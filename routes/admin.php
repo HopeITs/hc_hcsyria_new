@@ -25,6 +25,8 @@ Route::prefix('admin')->name('admin.')->middleware(['web', 'auth', 'admin.access
     Route::livewire('/projects/{project}/edit', 'pages::admin.projects.form')->whereNumber('project')->name('projects.edit');
     Route::livewire('/projects/{project}', 'pages::admin.projects.show')->whereNumber('project')->name('projects.show');
 
+    Route::livewire('/micro-stories', 'pages::admin.micro-stories.index')->name('micro-stories.index');
+
     Route::livewire('/initiatives', 'pages::admin.initiatives.index')->name('initiatives.index');
     Route::livewire('/initiatives/create', 'pages::admin.initiatives.form')->name('initiatives.create');
     Route::livewire('/initiatives/{initiative}/edit', 'pages::admin.initiatives.form')->whereNumber('initiative')->name('initiatives.edit');

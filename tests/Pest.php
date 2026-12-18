@@ -4,6 +4,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 require_once __DIR__.'/Support/admin.php';
+require_once __DIR__.'/Support/micro.php';
 
 /*
  * Feature tests read the real hcsyria_db: page parity depends on real content,

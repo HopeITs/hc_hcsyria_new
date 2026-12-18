@@ -164,6 +164,8 @@ return [
         'cancelled' => 'Cancelled',
         'english' => 'English not checked',
         'nophoto' => 'No photos',
+        'ready' => 'Ready to import',
+        'awaiting' => 'Awaiting funding',
         'projects' => 'Micro projects',
         'initiatives' => 'Initiatives',
         'successes' => 'Successes',
