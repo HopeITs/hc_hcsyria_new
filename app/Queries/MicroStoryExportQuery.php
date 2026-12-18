@@ -71,4 +71,15 @@ final class MicroStoryExportQuery
             throw new MicroUnavailable('The Micro database cannot be reached right now, so the stories cannot be shown. Try again in a few minutes.', previous: $e);
         }
     }
+
+    /**
+     * One sent story, by its id in the Micro; null when it is no longer sent (imported elsewhere,
+     * opened again for editing).
+     *
+     * @throws MicroUnavailable
+     */
+    public static function find(int $projectId): ?stdClass
+    {
+        return self::stories()->firstWhere('project_id', $projectId);
+    }
 }
