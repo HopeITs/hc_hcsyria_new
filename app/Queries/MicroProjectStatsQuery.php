@@ -114,13 +114,15 @@ class MicroProjectStatsQuery
     }
 
     /**
-     * Of the published projects funded at least nine months ago, the
-     * percentage still marked done, as a whole number. 0 when none are that old.
+     * Of every project funded at least nine months ago (done or cancelled),
+     * the percentage still marked done, as a whole number. 0 when none are
+     * that old. Publishing and hiding do not move the denominator, and a
+     * cancelled project counts against the rate.
      */
     public function sustainableRate(): int
     {
         $eligible = Project::query()
-            ->where('MPE_Published', 1)
+            ->whereIn('MPE_Done', [1, 2])
             ->whereDate('MPE_FundedDate', '<=', now()->subMonths(self::SUSTAINABLE_AFTER_MONTHS));
 
         $total = (clone $eligible)->count();
